@@ -33,13 +33,34 @@ sync request. Public/share IDs may differ from Hevy API UUIDs. The workflow
 fetches both fresh public data and rich website metadata. Authentication failures
 and missing responses are errors, never empty workout lists.
 
-Deployment requires migration `e16a20260916` and its existing prerequisites.
-It adds durable progress, native Set identities, completion timestamps, and
-original Hevy distance evidence. Do not run historical migrations blindly against
-an unversioned database. Establish its actual schema/baseline before deployment;
-code implementation does not authorize production migration. Credentials must
-already be configured; use the Varlock skill for configuration work and never
-print secrets.
+The configured PostgreSQL database was brought under Alembic on 16 September
+2026 and is at revision `e16a20260916`. Normal schema maintenance now uses:
+
+```bash
+varlock run -- uv run alembic current
+varlock run -- uv run alembic upgrade head
+varlock run -- uv run alembic check
+```
+
+Before adoption, read-only inspection found no `alembic_version` table. A full
+managed-schema comparison and primary-key check verified the baseline; this
+established schema compatibility, not a historical record of migrations run.
+A schema-only PostgreSQL clone passed upgrade, rollback and repeat-upgrade
+checks before the live database was stamped at `d48a20260912` and upgraded in
+one transaction. Existing set counts were unchanged, and `alembic check` passed.
+
+Migration `e16a20260916` accepts already-present nullable Hevy native identity
+and completion columns only when their types match. It adds the missing sync
+progress table and canonical completion / original-distance evidence columns.
+Autogeneration preserves the explicitly unmanaged anatomy tables and Hevy web
+cache columns listed in `fitness_tracker/database/migration_scope.py`.
+
+Local audit artifacts are in `reports/schema-preflight/`: the original metadata
+snapshot `database-schema-20260916T172914Z.json`, schema-only backup
+`before-alembic-baseline-20260916.dump`, and rehearsal/live bootstrap reports.
+Do not repeat baseline stamping on other databases without inspecting their
+actual schema. Live schema changes require Cameron's authorization. Credentials
+must already be configured; never print secrets.
 
 ## Sequence and source authority
 

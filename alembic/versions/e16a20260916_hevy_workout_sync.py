@@ -13,6 +13,7 @@ depends_on = None
 
 def upgrade() -> None:
     """Add progress and evidence without changing existing measurements."""
+    _ensure_hevy_metadata()
     op.create_table(
         "HevyWorkoutSyncState",
         sa.Column("workout_id", sa.String(), primary_key=True),
@@ -24,8 +25,6 @@ def upgrade() -> None:
         sa.Column("error", sa.String()),
         sa.Column("updated_at", sa.DateTime(timezone=True)),
     )
-    op.add_column("HevyAppSets", sa.Column("source_set_id", sa.String()))
-    op.add_column("HevyAppSets", sa.Column("completed_at", sa.DateTime(timezone=True)))
     op.add_column("Sets", sa.Column("completed_at", sa.DateTime(timezone=True)))
     op.add_column("Sets", sa.Column("completion_source", sa.String()))
     op.add_column("Concept2ResultSet", sa.Column("original_hevy_distance_meters", sa.Integer()))
@@ -57,3 +56,22 @@ def downgrade() -> None:
     op.drop_column("HevyAppSets", "completed_at")
     op.drop_column("HevyAppSets", "source_set_id")
     op.drop_table("HevyWorkoutSyncState")
+
+
+def _ensure_hevy_metadata() -> None:
+    # These columns were deployed before this database acquired Alembic history.
+    bind = op.get_bind()
+    existing = {column["name"]: column for column in sa.inspect(bind).get_columns("HevyAppSets")}
+    for column in (
+        sa.Column("source_set_id", sa.String()),
+        sa.Column("completed_at", sa.DateTime(timezone=True)),
+    ):
+        saved = existing.get(column.name)
+        if saved is None:
+            op.add_column("HevyAppSets", column)
+        elif (
+            saved["type"].compile(dialect=bind.dialect) != column.type.compile(dialect=bind.dialect)
+            or not saved["nullable"]
+        ):
+            msg = f"HevyAppSets.{column.name} has an incompatible existing definition"
+            raise RuntimeError(msg)
