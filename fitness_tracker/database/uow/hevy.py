@@ -190,8 +190,6 @@ class HevyMixin(CrudMixin):
             index=exercise.index,
         ):
             entry.id = instance.id
-            self.merge(entry)
-            return
 
         self.merge(entry)
         self.flush()

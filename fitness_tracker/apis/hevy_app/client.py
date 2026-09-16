@@ -42,6 +42,6 @@ class HevyAppClient(BaseClient):
         self.users = HevyAppUsers(session=self._session)
         self.exercises = HevyAppExercises(session=self._session, web_session=self._web_session)
         self.exercise_history = HevyAppExerciseHistory(session=self._session)
-        self.workouts = HevyAppWorkouts(session=self._session)
+        self.workouts = HevyAppWorkouts(session=self._session, web_session=self._web_session)
         self.routines = HevyAppRoutines(session=self._session, web_session=self._web_session)
         self.routine_folders = HevyAppRoutineFolders(session=self._session)

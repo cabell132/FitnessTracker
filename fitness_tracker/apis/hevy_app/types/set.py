@@ -10,4 +10,4 @@ class Set(_BaseSetMeasurements):
 
     index: int
     type: str
-    rpe: int | None = None
+    rpe: float | None = None

@@ -1,0 +1,221 @@
+# Sync Hevy Workouts
+
+This is the definitive agent runbook for syncing performed Hevy Workouts into
+our main fitness database and True Coach. It records Cameron's decisions from
+16 September 2026. Other prompts and workflow documents link here.
+
+A request to sync authorizes the database, Hevy, and True Coach updates below.
+Run, review any unresolved correspondences, apply, and verify without another
+approval question. Ask Cameron when a correspondence is ambiguous or the scope
+is unknown. Do not run `main.py` for a result-sync request: it also changes
+assessments and replaces Routines.
+
+## Run the workflow
+
+Run from the repository root and preserve existing workspace changes.
+
+```bash
+# All new/updated Workouts plus durable pending retries
+uv run fitness-tracker sync-hevy --json
+
+# One explicitly selected Hevy API UUID; does not advance the event checkpoint
+uv run fitness-tracker sync-hevy --workout-id HEVY_ID --json
+
+# Import and prepare evidence without remote writes
+uv run fitness-tracker sync-hevy --workout-id HEVY_ID --review-only --json
+
+# Inspect durable unfinished work
+uv run fitness-tracker sync-hevy --status --json
+```
+
+Use the configured main database; reports or a sandbox import do not satisfy a
+sync request. Public/share IDs may differ from Hevy API UUIDs. The workflow
+fetches both fresh public data and rich website metadata. Authentication failures
+and missing responses are errors, never empty workout lists.
+
+Deployment requires migration `e16a20260916` and its existing prerequisites.
+It adds durable progress, native Set identities, completion timestamps, and
+original Hevy distance evidence. Do not run historical migrations blindly against
+an unversioned database. Establish its actual schema/baseline before deployment;
+code implementation does not authorize production migration. Credentials must
+already be configured; use the Varlock skill for configuration work and never
+print secrets.
+
+## Sequence and source authority
+
+1. Fetch selected or new/updated Hevy Workouts, including edits to older sessions.
+2. Persist the full source and canonical performed Workout Items/Sets, commit,
+   and verify measurements, exercise identities, native identities and timing.
+3. Automatically check Concept2 for rowing, SkiErg and BikeErg; reconcile clear
+   matches into the database and Hevy before any True Coach update.
+4. Refresh the identified True Coach Workout and resolve performed-item mappings.
+5. Build deterministic results, Athlete comments and available cardio graphs.
+6. Apply results and generated attachments, then complete the Workout.
+7. Read back platform records, verify, and retain any unfinished work for retry.
+
+New exercise templates are fetched as needed. Extra performed work is preserved
+locally even without a True Coach target. Removed source Sets/items are mirrored
+locally while retaining True Coach prescriptions and Concept2 source evidence.
+An existing Concept2 correspondence must remain valid when native identities
+change; conflicting changes stop for review instead of moving authority silently.
+
+## Incremental discovery and retries
+
+Discovery reads the `SyncCheckpoint` row keyed by `hevy.workout_events` directly.
+A missing row requires Cameron to establish a seed/window. Do not silently seed
+from legacy files or assume the historical `2025-01-01` default is authorized.
+Use the full stored catch-up window, subtract its configured overlap (normally
+300 seconds), fetch all event pages and process source timestamps oldest first.
+Updated events use `workout.updated_at`; deleted events use `deleted_at`.
+
+Archive source evidence before advancing. Import, verification and registration
+of durable downstream work share the checkpoint transaction. Never advance past
+an event that failed import. The checkpoint measures import progress, not final
+sync success. Targeted runs leave it unchanged.
+
+`HevyWorkoutSyncState` retains each Workout's stage, source fingerprint,
+decisions, evidence and failure reason. Later runs resume these IDs even outside
+the event overlap. A discovery error does not prevent already-imported pending
+Workouts from retrying. Do not rewind the checkpoint to force a retry.
+
+A PostgreSQL advisory lock prevents concurrent unified sync processes from
+mutating the same work. Identical remote results and corrections are no-ops;
+attachment identities/receipts prevent repeated uploads. A completed Workout can
+be explicitly rerun when later health exports become available.
+
+## Concept2 matching and corrections
+
+A fresh Concept2 check is required for relevant cardio. Match using machine,
+time overlap, distance/duration and execution order. Date alone is insufficient.
+Small logged discrepancies are allowed; Concept2's exact measurements are the
+reason for reconciliation. Measurement splits are not separate performed Sets.
+Interval finish times are derived backwards only when intervening rest is known.
+
+| Outcome | Action |
+| --- | --- |
+| Unique consistent correspondence | Correct the matched Set using Concept2. |
+| Successful check, no correspondence | Keep Hevy measurements and continue. |
+| Ambiguous or conflicting correspondence | Pause this Workout; ask Cameron. |
+| Check unavailable or failed | Keep the Hevy import; retain a retry and pause True Coach. |
+
+`concept2-matches.json` contains candidates per `exercise_index:set_index`.
+`sync-decisions.json.concept2` can select a candidate's `result_id:position` key
+or explicitly choose `no_match`. Unknown keys, duplicate recording use, missing
+finish evidence and out-of-workout corrections are rejected.
+
+Confirmed matches retain exact distance and subsecond duration in the database.
+Correct **each matched Set's completion timestamp**, retaining original Hevy
+source evidence. Do not change Workout start/end. Native Hevy edits use its
+supported whole-second duration, round to nearest second, and retain exact
+measurements and source IDs in `Concept2Result:` notes. Preserve other native
+metadata, read back the saved payload, and refresh regenerated Set IDs.
+
+`--review-only` does not apply Concept2 corrections; its initial result preview
+can therefore still use Hevy values. The applying run regenerates results after
+correction and verifies the exact final request.
+
+## Review decisions
+
+Artifacts live under
+`reports/sync-review/hevy-to-truecoach-results/HEVY_ID/`:
+
+- `hevy-discovered.json`, `hevy-before.json`, `hevy-after.json`: source evidence.
+- `concept2-matches.json`, `hevy-corrections.json`: correspondence and corrections.
+- `sync-report.md`, `report.md`, `plan.json`: summary, mappings, results and graphs.
+- `sync-decisions.json`: the agent's combined decisions for resuming.
+- `result-decisions.json`, `decision-validation.json`: generated result decisions.
+- `truecoach-update-request.json`: exact outgoing results and graph operations.
+
+Changed source artifacts written by the unified runner retain earlier versions
+under content-digest filenames. Review/plan files are regenerated for each attempt.
+Inspect the rendered graph images and the complete outgoing payload.
+
+Edit `sync-decisions.json`, retaining its source and prescription fingerprints:
+
+- `results.items[].override_true_coach_workout_item_id`: a resolved target.
+- `results.items[].action: "omit"` with `omit_reason`: clearly additional work.
+- `results.items[].athlete_notes`: `null` for automatic separation, a string for
+  reviewed comments, or an empty string to omit comments.
+- `performed_as` and `order_context`: meaningful substitution/order context only.
+
+```bash
+uv run fitness-tracker sync-hevy --workout-id HEVY_ID \
+  --decisions reports/sync-review/hevy-to-truecoach-results/HEVY_ID/sync-decisions.json \
+  --json
+```
+
+Changed source or prescription invalidates reviewed decisions. Regenerate the
+review against current evidence before applying new decisions. The workflow
+forces `allow_partial_apply: false` and `approve_completion: true`; resolved
+extra-work omissions are allowed, unresolved mappings pause the entire Workout.
+Do not edit the emitted request directly: apply rebuilds it from decisions.
+
+| Performed/prescribed relationship | Action |
+| --- | --- |
+| Clear intended target, including substitution | Map to the existing True Coach item. |
+| Multiple plausible targets | Ask Cameron; pause all True Coach writes for this Workout. |
+| Clearly extra exercise | Retain in Hevy/database, explicitly omit from True Coach and report. |
+| Unperformed prescription | Assume deliberately skipped; leave item incomplete. |
+
+Never create True Coach exercises, invent skipped results, or duplicate one
+performed Set across prescription items. Mark matched items complete and mark
+the **whole Workout complete** once results and generated attachments succeed.
+Skipped items remain incomplete. Do not reopen a previously completed Workout
+merely because a later retry fails.
+
+## Result formatting and Athlete comments
+
+Use the existing deterministic formatters: one line per Set, grouped drop sets,
+explicit warmup labels, reps/load, duration, or distance/time and pace. Preserve
+fractional RPE and elapsed completion annotations. Concept2 pace is recalculated
+from exact measurements in the existing min/km format:
+
+```text
+400m in 1 min 37.7 sec @4:04.2 min/km — @12:40 · RPE 8.5
+```
+
+Elapsed time uses the corrected Set finish relative to Workout start. Minutes
+continue past 59. Each affected item includes
+`@ = time into workout when marked complete`. Completion spacing is not rest.
+
+Append Athlete exercise comments. Exclude unchanged prescription lines and
+internal markers. When available, compare the original Routine creation response
+using its Routine/exercise identity. Ambiguous repeated-exercise prescriptions
+require review. Do not discard prose merely because it sounds instructional;
+use `athlete_notes` to resolve uncertain separation without changing its meaning.
+Do not add redundant exercise names or heart-rate statistics to result text.
+
+## Cardio graphs and verification
+
+Generate heart-rate graphs from Dropbox Health Auto Export data when available,
+and Concept2 pace graphs for matched recordings with supported stroke data.
+Continuous rowing/SkiErg and detailed continuous BikeErg are supported. Unsupported
+interval segmentation or missing samples produces an explicit omission.
+Missing graph data is nonblocking. Authentication/transport failures are errors.
+
+Heart-rate intervals use validated Set finish and duration. Export timestamps
+use Europe/London and are compared in UTC, including midnight crossings. Charts
+show minute averages, min/max bands and timing caveats. Missing/invalid timing,
+insufficient samples or incomplete coverage produces an omission, not invented
+measurements.
+
+A generated graph that fails upload is a retryable failure: keep saved results,
+withhold new Workout completion and retry the attachment. Preserve unrelated
+attachments. Generated names contain source identity and content hash. The
+attachment client verifies storage readiness, exact PNG bytes through the viewer
+URL, and the saved True Coach attachment before completion.
+
+After applying, the runner fetches results and completion states again, including
+untouched prescription items. HTTP success alone is insufficient. Inspect the
+JSON outcome and evidence, and report IDs, imported counts, Concept2 matches or
+fallback, Hevy corrections, results/completion, omissions, graphs and pending
+retries. Never describe a failed or review-required Workout as synchronized.
+
+## Code ownership
+
+`fitness_tracker/sync/hevy_workouts/` owns orchestration, import verification,
+correspondence reconciliation and durable progress. `sync-hevy` and
+`SyncService.sync_hevy_workouts()` use it. Existing result review/build/apply and
+attachment clients remain the shared formatting and mutation primitives.
+`sync-review`/`sync-apply` are lower-level tools; they do not replace the full
+Concept2-before-True-Coach sequence above.

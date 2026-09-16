@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from fitness_tracker.apis.hevy_app.workouts import HevyAppWorkouts
 from fitness_tracker.apis.hevy_app.types import Exercise, Set, Workout
 
@@ -13,36 +15,15 @@ class FakeSession:
         return {"workout": [_workout_payload("w1")]}
 
 
-def test_update_workout_wraps_payload_for_hevy_api() -> None:
+def test_update_workout_requires_web_session_without_public_fallback() -> None:
     session = FakeSession()
     client = HevyAppWorkouts(session=session)
     workout = Workout(**_workout_payload("w1"))
 
-    client.update_workout("w1", workout)
+    with pytest.raises(ValueError, match="web session"):
+        client.update_workout("w1", workout)
 
-    assert session.calls[0]["method"] == "PUT"
-    assert session.calls[0]["endpoint"] == "/workouts/w1"
-    assert "workout" in session.calls[0]["json"]
-    assert "id" not in session.calls[0]["json"]["workout"]
-    assert "updated_at" not in session.calls[0]["json"]["workout"]
-    assert session.calls[0]["json"]["workout"]["is_private"] is False
-    assert session.calls[0]["json"]["workout"]["description"] is None
-    exercise = session.calls[0]["json"]["workout"]["exercises"][0]
-    assert "index" not in exercise
-    assert "title" not in exercise
-    assert exercise["notes"] is None
-    assert "index" not in exercise["sets"][0]
-
-
-def test_update_workout_accepts_wrapped_list_response() -> None:
-    session = FakeSession()
-    client = HevyAppWorkouts(session=session)
-    workout = Workout(**_workout_payload("w1"))
-
-    updated = client.update_workout("w1", workout)
-
-    assert updated is not None
-    assert updated.id == "w1"
+    assert session.calls == []
 
 
 def _workout_payload(workout_id: str) -> dict:

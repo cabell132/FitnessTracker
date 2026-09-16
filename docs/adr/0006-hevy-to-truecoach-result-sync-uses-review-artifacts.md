@@ -8,3 +8,7 @@ True Coach: exercise replacements, meaningful order changes, repeated performed
 exercises, explicit omissions, partial apply, and completion status. The first
 implementation should target one explicit Hevy Workout id; it must not mark the
 True Coach Workout completed while known performed Hevy items remain unresolved.
+
+Operational instructions are maintained in the definitive
+[Sync Hevy Workouts runbook](../agents/sync-hevy-workouts.md). This ADR records
+the design rationale, not a separate agent procedure.

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from typing import Any
+from pathlib import Path
 
 from fitness_tracker.apis.true_coach.client import TrueCoachClient
 from fitness_tracker.apis.true_coach.types import PutWorkoutItemRequest, PutWorkoutItemResponse
@@ -44,7 +45,25 @@ class TrueCoachWorkoutItemWriterAdapter:
         Returns:
             Any: API response body.
         """
+        response = self._client.workouts.inspect(workout_id)
+        if response is not None and any(
+            workout.id == workout_id and workout.state == "completed"
+            for workout in response.workouts
+        ):
+            return response
         return self._client.workouts.mark_as_completed(workout_id)
+
+    def attach_graph(self, item_id: int, path: Path) -> dict[str, Any]:
+        """Attach a reviewed graph without changing result text.
+
+        Args:
+            item_id (int): True Coach Workout Item.
+            path (Path): Generated graph artifact.
+
+        Returns:
+            dict[str, Any]: Saved attachment metadata.
+        """
+        return self._client.attachments.attach_graph(item_id, path)
 
     def get_recent_workout(
         self,

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from typing import Any, Protocol, runtime_checkable
+from pathlib import Path
 
 from fitness_tracker.apis.true_coach.types import PutWorkoutItemRequest, PutWorkoutItemResponse
 from fitness_tracker.apis.true_coach.types import Workout as TrueCoachWorkoutPayload
@@ -12,6 +13,18 @@ from fitness_tracker.apis.true_coach.types import WorkoutItem as TrueCoachWorkou
 @runtime_checkable
 class TrueCoachWorkoutItemWriter(Protocol):
     """Update workout items and mark workouts complete on True Coach."""
+
+    def attach_graph(self, item_id: int, path: Path) -> dict[str, Any]:
+        """Attach a generated graph to a reviewed target.
+
+        Args:
+            item_id (int): True Coach Workout Item.
+            path (Path): Generated graph artifact.
+
+        Returns:
+            dict[str, Any]: Saved attachment metadata.
+        """
+        ...
 
     def update_workout_item(
         self, item_id: int, item: PutWorkoutItemRequest

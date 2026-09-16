@@ -8,6 +8,7 @@ from datetime import datetime
 from pathlib import Path
 
 HEVY_CHECKPOINT_KEY = "hevy"
+HEVY_WORKOUT_EVENTS_CHECKPOINT_KEY = "hevy.workout_events"
 _LEGACY_HEVY_FILENAME = "hevy_last_sync.txt"
 
 

@@ -2,16 +2,23 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, cast
+from sqlalchemy.orm import Session
 
 from fitness_tracker.apis.true_coach.exceptions import TrueCoachAPIError
 from fitness_tracker.apis.true_coach.types import PutWorkoutItemRequest
+from fitness_tracker.apis.hevy_app.web.models import WebWorkout
+from fitness_tracker.sync.concept2_tracker.review import apply_concept2_measurements
+from fitness_tracker.sync.concept2_tracker.attachments import pace_attachments
 from fitness_tracker.database import Store
 from fitness_tracker.database.models.hevy_app import HevyAppWorkout
 from fitness_tracker.database.models.tracker import Workout as TrackerWorkout
 from fitness_tracker.database.models.true_coach import TrueCoachWorkoutItem
+from fitness_tracker.sync_review.result_notes import add_prescription_notes
+from fitness_tracker.sync_review.cardio_graphs import CardioGraphBuilder
 from fitness_tracker.sync_review.hevy_to_true_coach_result_decisions import (
     HevyToTrueCoachResultApplyError as _DecisionApplyError,
     HevyToTrueCoachResultDecisionBuilder,
@@ -73,13 +80,24 @@ class ResultReviewArtifacts:
 class HevyToTrueCoachResultReviewService:
     """Create review artifacts for one performed Hevy Workout."""
 
-    def __init__(self, store: Store, output_root: Path = Path("reports")) -> None:
+    def __init__(  # noqa: PLR0913 - independent optional evidence readers
+        self,
+        store: Store,
+        output_root: Path = Path("reports"),
+        *,
+        workout_reader: Callable[[str], WebWorkout] | None = None,
+        cardio_graphs: CardioGraphBuilder | None = None,
+    ) -> None:
         """Create the service.
 
         Args:
             store (Store): Local database snapshot.
             output_root (Path): Root under which result sync review artifacts are written.
+            workout_reader (Callable[[str], WebWorkout] | None): Optional rich Hevy snapshot reader.
+            cardio_graphs (CardioGraphBuilder | None): Optional Apple Health graph builder.
         """
+        self._workout_reader = workout_reader
+        self._cardio_graphs = cardio_graphs
         self._store = store
         self._output_root = output_root
         self._planner = HevyToTrueCoachResultSyncPlanner()
@@ -111,7 +129,11 @@ class HevyToTrueCoachResultReviewService:
             tracker_workout = (
                 uow.session.query(TrackerWorkout).filter_by(hevy_app_id=workout.id).one_or_none()
             )
-            plan = self._planner.plan(workout, tracker_workout)
+            rich_workout = self._workout_reader(hevy_workout_id) if self._workout_reader else None
+            plan = self._planner.plan(workout, tracker_workout, rich_workout)
+            add_prescription_notes(plan, self._output_root, rich_workout)
+            apply_concept2_measurements(uow.concept2.session, plan)
+            self._add_graphs(uow.orm, plan)
             decisions = (
                 load_decisions_file(
                     decisions_path,
@@ -122,6 +144,19 @@ class HevyToTrueCoachResultReviewService:
             )
             validation = self._decision_builder.decision_validation(plan, decisions)
             report = _report(plan)
+            if "cardio_graphs" in plan:
+                report += "\n## Cardio graphs\n\n"
+                report += "\n".join(
+                    f"- [{g['title']}]({g['file']})" for g in plan["cardio_graphs"]["graphs"]
+                )
+                report += (
+                    "\n"
+                    + "\n".join(
+                        f"- Item {g['hevy_workout_item_id']}, Set {g['set_index'] + 1}: {g['reason']}"
+                        for g in plan["cardio_graphs"]["skipped"]
+                    )
+                    + "\n"
+                )
 
         return _write_bundle(
             self._output_root,
@@ -133,6 +168,17 @@ class HevyToTrueCoachResultReviewService:
                 report=report,
             ),
         )
+
+    def _add_graphs(self, session: Session, plan: dict[str, Any]) -> None:
+        if self._cardio_graphs is None:
+            return
+        directory = review_bundle_dir(
+            self._output_root, "hevy-to-truecoach-results", plan["workout"]["hevy_workout_id"]
+        )
+        plan["cardio_graphs"] = self._cardio_graphs.build(plan, directory)
+        pace = pace_attachments(session, plan, directory)
+        for key in ("graphs", "skipped"):
+            plan["cardio_graphs"][key].extend(pace[key])
 
     def write_apply_request(
         self,
@@ -154,6 +200,8 @@ class HevyToTrueCoachResultReviewService:
         validation = read_json_object(bundle.decision_validation_path)
         self._decision_builder.validate_apply_request(validation, decisions)
         request = self._decision_builder.build_true_coach_update_request(plan, decisions)
+        if "cardio_graphs" in plan:
+            request["cardio_graphs"] = _graph_operations(plan, decisions, request)
         report = self._decision_builder.apply_report(plan, decisions, request)
         request.update(report)
         request_path = bundle.directory / "truecoach-update-request.json"
@@ -271,12 +319,41 @@ def _apply_update_operations(
             update,
         )
         if item_id is not None:
+            for graph in result.request.get("cardio_graphs", []):
+                if graph["true_coach_workout_item_id"] == int(update["body"]["workout_item"]["id"]):
+                    graph["attachment"] = workout_item_writer.attach_graph(
+                        item_id,
+                        result.review_bundle.directory / graph["file"],
+                    )
+                    graph["applied_true_coach_workout_item_id"] = item_id
+                    write_json_artifact(result.request_path, result.request)
             updated_item_ids.append(item_id)
             continue
-        hevy_item_id = hevy_item_ids_by_target_id.get(int(update["body"]["workout_item"]["id"]))
-        if hevy_item_id is not None and hevy_item_id not in unresolved_hevy_item_ids:
-            unresolved_hevy_item_ids.append(hevy_item_id)
+        hevy_item_ids = hevy_item_ids_by_target_id.get(
+            int(update["body"]["workout_item"]["id"]), []
+        )
+        for hevy_item_id in hevy_item_ids:
+            if hevy_item_id not in unresolved_hevy_item_ids:
+                unresolved_hevy_item_ids.append(hevy_item_id)
     return updated_item_ids, unresolved_hevy_item_ids
+
+
+def _graph_operations(
+    plan: dict[str, Any],
+    decisions: dict[str, Any],
+    request: dict[str, Any],
+) -> list[dict[str, Any]]:
+    mappings = _DECISION_BUILDER.hevy_item_ids_by_target_id(plan, decisions)
+    applied_targets = {u["body"]["workout_item"]["id"] for u in request["update_workout_items"]}
+    omitted = {i["hevy_workout_item_id"] for i in decisions["items"] if i.get("action") == "omit"}
+    return [
+        {**graph, "true_coach_workout_item_id": target}
+        for graph in plan["cardio_graphs"]["graphs"]
+        for target, sources in mappings.items()
+        if target in applied_targets
+        and graph["hevy_workout_item_id"] in sources
+        and graph["hevy_workout_item_id"] not in omitted
+    ]
 
 
 def _apply_update_operation(
@@ -286,6 +363,8 @@ def _apply_update_operation(
 ) -> int | None:
     body = update["body"]["workout_item"]
     request_body = PutWorkoutItemRequest.model_validate(body)
+    if _local_true_coach_item_already_matches(store, request_body):
+        return int(body["id"])
     try:
         workout_item_writer.update_workout_item(int(body["id"]), request_body)
         _persist_true_coach_workout_item_update(store, request_body)
@@ -303,6 +382,21 @@ def _apply_update_operation(
         workout_item_writer.update_workout_item(repaired_request.id, repaired_request)
         _persist_true_coach_workout_item_update(store, repaired_request)
         return repaired_request.id
+
+
+def _local_true_coach_item_already_matches(
+    store: Store,
+    request: PutWorkoutItemRequest,
+) -> bool:
+    with store.unit_of_work() as uow:
+        item = uow.true_coach.get_workout_item(id=request.id)
+        if item is None:
+            return False
+        return (
+            item.comment == request.result
+            and item.state == request.state
+            and item.workout_id == request.workout_id
+        )
 
 
 def _repair_stale_workout_item_request(

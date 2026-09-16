@@ -580,7 +580,7 @@ def test_hevy_to_truecoach_result_apply_refuses_unresolved_blockers(
         service.write_apply_request("hevy-result-1")
 
 
-def test_hevy_to_truecoach_result_apply_partial_refuses_duplicate_mappings(
+def test_hevy_to_truecoach_result_apply_concatenates_multiple_hevy_items_to_one_target(
     tmp_path: Path,
 ) -> None:
     db_path = tmp_path / "tracker.sqlite"
@@ -607,11 +607,15 @@ def test_hevy_to_truecoach_result_apply_partial_refuses_duplicate_mappings(
     )
     service = HevyToTrueCoachResultReviewService(store=store, output_root=tmp_path / "reports")
 
-    with pytest.raises(
-        HevyToTrueCoachResultApplyError,
-        match="receives multiple performed Hevy items",
-    ):
-        service.write_apply_request("hevy-result-1", decisions_path=decisions_path)
+    dry_run = service.write_apply_request("hevy-result-1", decisions_path=decisions_path)
+
+    request = json.loads(dry_run.request_path.read_text(encoding="utf-8"))
+    assert [update["body"]["workout_item"]["id"] for update in request["update_workout_items"]] == [
+        9101
+    ]
+    assert request["update_workout_items"][0]["body"]["workout_item"]["result"] == (
+        "8 x 80.0 kg\n7 x 80.0 kg\n10 x 55.0 kg"
+    )
 
 
 def test_hevy_to_truecoach_result_apply_allows_partial_apply_for_resolved_items(
@@ -734,7 +738,7 @@ def test_hevy_to_truecoach_result_apply_cli_refuses_unresolved_blockers(
     assert "Unsupported Hevy exercise type" in capsys.readouterr().out
 
 
-def test_hevy_to_truecoach_result_apply_cli_refuses_invalid_decisions(
+def test_hevy_to_truecoach_result_apply_cli_allows_concatenated_target_decisions(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -777,8 +781,10 @@ def test_hevy_to_truecoach_result_apply_cli_refuses_invalid_decisions(
         ]
     )
 
-    assert exit_code == 2
-    assert "receives multiple performed Hevy items" in capsys.readouterr().out
+    assert exit_code == 0
+    output = capsys.readouterr().out
+    assert "updated_true_coach_workout_item_ids: [9101]" in output
+    assert "unresolved_hevy_workout_item_ids: [2, 4]" in output
 
 
 def test_hevy_to_truecoach_result_apply_cli_refuses_real_apply_without_confirmation(
@@ -849,7 +855,7 @@ def test_hevy_to_truecoach_result_apply_cli_sends_real_apply_with_fake_adapter(
         encoding="utf-8",
     )
     writer = _RecordingTrueCoachWorkoutItemWriter()
-    monkeypatch.setattr("fitness_tracker.cli.Config.from_env", lambda: _FakeConfig())
+    monkeypatch.setattr("fitness_tracker.cli.Config.from_env", _FakeConfig)
     monkeypatch.setattr("fitness_tracker.cli.TrueCoachClient", lambda **_: object())
     monkeypatch.setattr(
         "fitness_tracker.cli.TrueCoachWorkoutItemWriterAdapter",
@@ -1066,6 +1072,30 @@ def test_hevy_to_truecoach_result_sync_workflow_applies_strict_safe_workout(
     assert result.review_bundle.directory.exists()
 
 
+def test_hevy_to_truecoach_result_sync_workflow_noops_duplicate_results(
+    tmp_path: Path,
+) -> None:
+    """Overlap reprocessing skips remote writes when local True Coach already matches."""
+    db_path = tmp_path / "tracker.sqlite"
+    store = Store(create_engine(f"sqlite:///{db_path}"))
+    store.init_db()
+    _seed_result_review_workout(store)
+    _keep_only_bench_result_item(store)
+    workflow = HevyToTrueCoachResultSyncWorkflow(store=store, output_root=tmp_path / "reports")
+
+    first_writer = _RecordingTrueCoachWorkoutItemWriter()
+    first = workflow.sync_one("hevy-result-1", workout_item_writer=first_writer)
+    second_writer = _RecordingTrueCoachWorkoutItemWriter()
+    second = workflow.sync_one("hevy-result-1", workout_item_writer=second_writer)
+
+    assert first.status == "applied"
+    assert [item_id for item_id, _ in first_writer.update_requests] == [9101]
+    assert second.status == "applied"
+    assert second_writer.update_requests == []
+    assert second.apply_result is not None
+    assert second.apply_result.updated_true_coach_workout_item_ids == [9101]
+
+
 def test_hevy_to_truecoach_result_sync_workflow_requires_review_for_plan_warning(
     tmp_path: Path,
 ) -> None:
@@ -1111,7 +1141,7 @@ def test_hevy_to_truecoach_result_sync_workflow_requires_review_for_item_blocker
     assert result.review_bundle.plan_path.exists()
 
 
-def test_hevy_to_truecoach_result_sync_workflow_requires_review_for_decision_blocker(
+def test_hevy_to_truecoach_result_sync_workflow_applies_concatenated_target_decisions(
     tmp_path: Path,
 ) -> None:
     db_path = tmp_path / "tracker.sqlite"
@@ -1148,12 +1178,11 @@ def test_hevy_to_truecoach_result_sync_workflow_requires_review_for_decision_blo
         decisions_path=decisions_path,
     )
 
-    assert result.status == "review_required"
-    assert result.reasons == ["decision_blockers"]
-    assert any(
-        "receives multiple performed Hevy items" in blocker for blocker in result.decision_blockers
-    )
-    assert writer.update_requests == []
+    assert result.status == "applied"
+    assert result.reasons == []
+    assert result.decision_blockers == []
+    assert [item_id for item_id, _ in writer.update_requests] == [9101]
+    assert writer.update_requests[0][1].result == "8 x 80.0 kg\n7 x 80.0 kg\n12 x 14.0 kg"
 
 
 def test_hevy_to_truecoach_result_sync_workflow_raises_apply_failure(

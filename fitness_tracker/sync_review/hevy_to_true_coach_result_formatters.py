@@ -75,12 +75,12 @@ def format_distance_duration_result(sets: list[Set]) -> str:
     return _result_text(lines)
 
 
-def calculate_pace(distance_meters: int, duration_seconds: int) -> str:
+def calculate_pace(distance_meters: int, duration_seconds: float) -> str:
     """Compute pace in minutes per kilometer.
 
     Args:
         distance_meters (int): Distance in meters.
-        duration_seconds (int): Elapsed seconds.
+        duration_seconds (float): Elapsed seconds, including subsecond precision.
 
     Returns:
         str: Pace as ``m:ss.s min/km`` or ``0.00 min/km`` when distance is zero.
@@ -205,3 +205,33 @@ RESULT_FORMATTERS: dict[str, SetFormatter] = {
     "distance_duration": format_distance_duration_result,
     "weight_reps": format_weight_reps_result,
 }
+
+
+def format_annotated_result(
+    formatter_name: str,
+    sets: list[Set],
+    annotations: list[str],
+) -> str:
+    """Attach per-effort metadata while preserving existing dropset grouping.
+
+    Args:
+        formatter_name (str): Existing result formatter key.
+        sets (list[Set]): Ordered performed sets.
+        annotations (list[str]): One optional suffix per set.
+
+    Returns:
+        str: Coach-facing performed results with metadata beside each effort.
+    """
+    formatter = RESULT_FORMATTERS[formatter_name]
+    lines: list[str] = []
+    for set_, annotation in zip(sets, annotations, strict=True):
+        line = formatter([set_]).rstrip()
+        if annotation:
+            line += f" — {annotation}"
+        if line.startswith(" > ") and lines:
+            lines[-1] += line
+        else:
+            lines.append(line)
+    if any("@" in annotation for annotation in annotations):
+        lines.extend(["", "@ = time into workout when marked complete"])
+    return _result_text(lines).strip()

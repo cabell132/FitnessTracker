@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal
 
+from fitness_tracker.apis.hevy_app.web.models import WebWorkout
 from fitness_tracker.database import Store
+from fitness_tracker.sync_review.cardio_graphs import CardioGraphBuilder
 from fitness_tracker.sync.ports.true_coach_workout_item_writer import TrueCoachWorkoutItemWriter
 from fitness_tracker.sync_review.hevy_to_true_coach_result import (
     HevyToTrueCoachResultApplyResult,
@@ -48,16 +51,27 @@ class HevyToTrueCoachResultSyncWorkflowResult:
 class HevyToTrueCoachResultSyncWorkflow:
     """Safely sync one performed Hevy Workout to True Coach results."""
 
-    def __init__(self, store: Store, output_root: Path = Path("reports")) -> None:
+    def __init__(  # noqa: PLR0913 - independent optional evidence readers
+        self,
+        store: Store,
+        output_root: Path = Path("reports"),
+        *,
+        workout_reader: Callable[[str], WebWorkout] | None = None,
+        cardio_graphs: CardioGraphBuilder | None = None,
+    ) -> None:
         """Create a strict Result sync workflow.
 
         Args:
             store (Store): Local database snapshot.
             output_root (Path): Root under which result sync review artifacts are written.
+            workout_reader (Callable[[str], WebWorkout] | None): Optional rich Hevy snapshot reader.
+            cardio_graphs (CardioGraphBuilder | None): Optional Apple Health graph builder.
         """
         self._review_service = HevyToTrueCoachResultReviewService(
             store=store,
             output_root=output_root,
+            workout_reader=workout_reader,
+            cardio_graphs=cardio_graphs,
         )
 
     def sync_one(

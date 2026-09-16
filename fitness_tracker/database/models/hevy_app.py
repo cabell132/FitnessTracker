@@ -141,7 +141,9 @@ class HevyAppSets(BaseModel):
     reps = Column(Integer, nullable=True)
     distance_meters = Column(Integer, nullable=True)
     duration_seconds = Column(Integer, nullable=True)
-    rpe = Column(Integer, nullable=True)
+    rpe = Column(Float, nullable=True)
+    source_set_id = Column(String, nullable=True)
+    completed_at = Column(DateTime(timezone=True), nullable=True)
 
     # Relationships
     workout_item: Mapped["HevyAppWorkoutItem"] = relationship(

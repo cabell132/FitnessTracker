@@ -13,20 +13,21 @@
 -- 	WHERE twi.id NOT IN (SELECT true_coach_id FROM WorkoutItem) AND twi.exercise_id IS NULL
 -- 	ORDER BY twi.workout_id, twi.position
 
-INSERT INTO "WorkoutItem"(workout_id, true_coach_id, position, exercise_id, rest)
-SELECT 
-    w.id as workout_id, 
-    twi.id as true_coach_id, 
-    twi.position, 
-    CASE 
-        WHEN twi.exercise_id IS NULL THEN 200 
+INSERT INTO "WorkoutItem"(workout_id, true_coach_id, position, exercise_id, rest, equipment_id)
+SELECT
+    w.id as workout_id,
+    twi.id as true_coach_id,
+    twi.position,
+    CASE
+        WHEN twi.exercise_id IS NULL THEN 200
         ELSE e.id
-    END as exercise_id, 
-    90 as rest
+    END as exercise_id,
+    90 as rest,
+    CASE WHEN twi.is_circuit THEN NULL ELSE e.default_equipment_id END as equipment_id
 FROM "TrueCoachWorkoutItem" twi
 LEFT JOIN "Exercise" e ON e.true_coach_id = twi.exercise_id
 JOIN "Workout" w ON w.true_coach_id = twi.workout_id
-WHERE twi.id NOT IN (SELECT true_coach_id FROM "WorkoutItem")
+WHERE NOT EXISTS (SELECT 1 FROM "WorkoutItem" wi WHERE wi.true_coach_id = twi.id)
 ORDER BY twi.workout_id, twi.position;
 
 -- SELECT *

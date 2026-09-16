@@ -31,3 +31,8 @@ class SyncRunResult:
     true_coach_workouts_synced: int = 0
     duration_ms: float = 0.0
     outcome: str = "success"
+    concept2_status: str = "skipped"
+    concept2_imported: int = 0
+    concept2_updated: int = 0
+    concept2_unchanged: int = 0
+    concept2_error: str | None = None

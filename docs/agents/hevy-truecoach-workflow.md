@@ -1,6 +1,9 @@
 # Hevy and True Coach Sync Workflow
 
-This guide documents the automatic workflow started by `main.py`. The script is
+This document describes automatic sync architecture and platform primitives.
+For agent-operated Hevy Result sync, use [Sync Hevy Workouts](sync-hevy-workouts.md).
+
+The automatic workflow is started by `main.py`. The script is
 small because the real workflow lives in `SyncService.run()` and its directional
 syncers.
 
@@ -27,7 +30,9 @@ Workout is a completed training session.
 
 `SyncService.run()` executes one full sync in this order:
 
-1. Import Apple Health metrics and workouts into the local tracker.
+1. Attempt the configured Concept2 source import, then import Apple Health
+   metrics and workouts into the local tracker. Concept2 source import alone
+   does not reconcile new matches.
 2. Fetch recent True Coach Workouts from the True Coach API.
 3. Persist those True Coach Workouts and Workout Items locally.
 4. Read the Hevy workout-events checkpoint.
@@ -36,13 +41,14 @@ Workout is a completed training session.
 7. For each updated Hevy Workout, run the strict Hevy-to-True-Coach Result sync
    workflow. Strict-safe plans apply through the review/apply path; plans with
    warnings or blockers write review artifacts without mutating True Coach.
-8. Write the new Hevy checkpoint.
+8. Write the new Hevy source watermark checkpoint after successfully processing
+   the returned Hevy events.
 9. Push tracker assessment metrics to True Coach assessments.
-10. Delete existing Hevy Routine drafts.
-11. Fetch recent True Coach Workouts again.
-12. Persist the fresh True Coach snapshot again.
-13. Find True Coach Workouts due today or earlier.
-14. Create a Hevy Routine for each due True Coach Workout.
+10. Fetch recent True Coach Workouts again.
+11. Persist the fresh True Coach snapshot again.
+12. Find True Coach Workouts due today or earlier.
+13. Review the due Routine replacement batch. If every plan is strict-safe, create
+    the replacements, then delete the old generated Routine drafts.
 
 The second True Coach fetch matters: earlier Hevy-to-True-Coach updates may have
 changed remote Workout Item state, so Routine creation should use a fresh local
@@ -67,104 +73,29 @@ on these directional responsibilities:
 - Tracker to True Coach pushes local metric rows into True Coach assessments.
 - True Coach to Hevy converts due True Coach Workouts into Hevy Routines.
 
-## Hevy checkpoint behavior
+## Hevy Workout import and Result sync
 
-The Hevy workout-events checkpoint controls incremental Hevy sync. The service
-reads the previous checkpoint before fetching Hevy events, then writes the
-current run timestamp after the event sync.
+For all agent-operated Hevy imports and Hevy-to-True-Coach Result sync, follow
+[Sync Hevy Workouts](sync-hevy-workouts.md), the definitive runbook. It owns
+checkpoint rules, database verification, Concept2 corrections, mapping decisions,
+result text, graphs, completion, and retries. The automatic service has remaining
+gaps listed there; its current cascade is not a substitute for that procedure.
 
-The default lower bound is `2025-01-01T00:00:00Z` when no checkpoint exists.
+### Reconciliation on 12 September 2026
 
-## Hevy Workout to True Coach result flow
+Nine Hevy Workouts from 1–11 September were reconciled into the main database.
+All 360 source Sets and their canonical counterparts were verified, preserving
+the six authoritative Concept2 measurements. Reimport now refreshes Sets on
+existing Hevy exercise blocks. Three exact exercise links were restored, and
+the additional dumbbell bench and cycling blocks were retained as performed
+Workout Items without invented True Coach mappings.
 
-When a Hevy updated-workout event is received:
-
-1. The Hevy Workout is stored locally.
-2. The syncer tries to parse the True Coach Workout id from the Hevy title.
-3. If the local tracker has that True Coach Workout, the tracker row is linked
-   to the Hevy Workout id and start/end timestamps.
-4. Hevy exercise blocks are linked to True Coach Workout Items by deterministic
-   SQL first, then LLM-assisted linking for remaining unmatched items.
-5. Local tracker exercises and sets are updated from the linked Hevy rows.
-6. The strict Result sync workflow writes `hevy-to-truecoach-results` review
-   artifacts for the performed Hevy Workout.
-7. If the plan has no warnings, item blockers, or decision blockers, the
-   workflow applies the reviewed request to matching True Coach Workout Items
-   and marks the True Coach Workout completed when safe.
-8. If the plan has warnings or blockers, automatic sync leaves the review
-   artifacts for an Agent and does not mutate True Coach.
-
-The automatic Result sync path fails loudly on apply/API errors. It does not
-preserve the legacy stale True Coach row repair-on-404 behavior.
-
-## Agentic Hevy to True Coach review
-
-The automatic path and Agentic path share the same review/apply workflow:
-
-1. Generate a Hevy to True Coach result sync review for one Hevy Workout.
-2. Show linked Hevy exercise blocks, matched True Coach Workout Items, proposed
-   Coach-facing result text, skipped items, unsupported formatters, and whether
-   the True Coach Workout can be marked completed.
-3. Let the Agent review mappings and result text without inventing performed set
-   outcomes that are not present in Hevy evidence.
-4. Apply only a reviewed plan.
-
-Unlinked, ambiguously linked, or unsupported performed Hevy items are blockers
-by default. A reviewed partial apply may update confidently linked True Coach
-Workout Items, but it must not mark the whole True Coach Workout completed while
-known performed items remain unmapped.
-
-Review artifacts should separate deterministic evidence from judgement:
-
-- `report.md` summarizes the proposed sync for the Agent.
-- `plan.json` records linked Hevy data, candidate True Coach targets, proposed
-  result text, blockers, and warnings.
-- `result-decisions.json` stores editable Agent decisions.
-- `decision-validation.json` records blockers and warnings after decisions.
-- `truecoach-update-request.json` records the exact True Coach mutations that
-  apply would send.
-
-The first Agentic implementation should target one explicit Hevy Workout id:
-
-```bash
-uv run fitness-tracker sync-review hevy-to-truecoach-results --workout-id HEVY_ID
-uv run fitness-tracker sync-apply hevy-to-truecoach-results --workout-id HEVY_ID --decisions reports/sync-review/hevy-to-truecoach-results/HEVY_ID/result-decisions.json
-```
-
-Candidate discovery can be added later after the single-Workout review and
-apply flow is reliable.
-
-Appropriate Agent decisions include mapping overrides, explicit omissions with
-reasons, readable result-text adjustments that preserve the same performed
-values, partial-apply approval, and whether to mark the True Coach Workout
-completed when all performed items are mapped.
-
-The deterministic formatter remains responsible for set result text. The Agent
-primarily reconciles Hevy exercise blocks with the intended True Coach Workout
-Items. If the Athlete replaced an exercise during the Hevy Workout, the Agent
-should map the performed Hevy item to the intended True Coach item and add an
-item-scoped context line such as `Performed as: Chest Supported Row instead of
-Seated Cable Row`. If the Athlete moved exercises around, the Agent should add
-an item-scoped order note when the changed fatigue context is meaningful. These
-context lines wrap the formatter output; they should not rewrite performed set
-values.
-
-Repeated Hevy exercise templates in the same Workout are not automatically
-duplicates. They may represent different roles, especially warmup work followed
-by main work. The Agent should use set type, load, position, nearby True Coach
-items, notes, and the surrounding Workout structure to map repeated exercises.
-If the role remains unclear, the affected items should stay blocked until the
-Athlete answers.
-
-The Agent should prompt the Athlete instead of deciding when:
-
-- the same exercise is repeated and order plus sets/reps do not identify which
-  True Coach item each block represents;
-- a performed replacement could map to more than one True Coach Workout Item;
-- applying would duplicate the same performed work into multiple True Coach
-  items;
-- a Hevy item would be omitted without a clear reason;
-- completion status depends on a questionable mapping.
+Migration `d48a20260912` widens canonical `Sets.rpe` to float. It was applied
+directly in a transaction without stamping the unverified historical Alembic
+baseline; 46 rounded RPE values were recovered from Hevy source evidence.
+Evidence is in `reports/hevy-db-reconcile-20260912T061442/`. No remote platform
+updates ran. The incremental checkpoint was left unchanged because this was
+a bounded occurrence-date reconciliation, not a complete event-feed replay.
 
 ## True Coach to Hevy Routine flow
 
@@ -184,12 +115,17 @@ For each due Workout:
    True Coach exercise link, tracker mapping, deterministic template selection,
    or explicit override.
 5. Sets are parsed from the True Coach prescription with deterministic planners.
-6. Safety classification marks plans with warnings, blockers, placeholder
+6. Template selection must account for prescription-mode evidence in the Coach
+   text. Terms such as `single leg`, `SL`, `ES`, `each side`, and `alternating`
+   can make a unilateral Hevy template more correct than the broad linked
+   bilateral template. Prefer a narrower Template selection override for that
+   Workout Item when the permanent exercise link is otherwise useful.
+7. Safety classification marks plans with warnings, blockers, placeholder
    templates, missing source markers, or non-deterministic set provenance as
    review-required.
-7. If any due Workout requires review, no Hevy Routine drafts are deleted or
+8. If any due Workout requires review, no Hevy Routine drafts are deleted or
    created.
-8. If every due Workout is strict-safe, the workflow writes `hevy-request.json`,
+9. If every due Workout is strict-safe, the workflow writes `hevy-request.json`,
    creates the new Hevy Routines, records `hevy-response.json`, then deletes old
    generated Routine drafts marked with `RoutineBatch: truecoach-to-hevy`.
 
@@ -202,6 +138,8 @@ direct Hevy Routine mutation.
 The automatic workflow explains what the production sync does. When an Agent is
 asked to make a nuanced Hevy write, use the command recipes instead:
 
+- Completed Hevy Workouts to tracker and True Coach:
+  [Sync Hevy Workouts](sync-hevy-workouts.md)
 - Upcoming Coach prescription to Hevy Routine:
   `.pi/prompts/create-hevy-routine.md`
 - Historical completed True Coach Workout to logged Hevy Workout:
@@ -356,6 +294,7 @@ Hevy Exercise Templates:
 ```bash
 fitness-tracker hevy exercise-templates find --title "Template Title" --json
 fitness-tracker hevy exercise-templates fuzzy-find --title "Template Title" --limit 10 --json
+fitness-tracker hevy exercise-templates delete TEMPLATE_ID --yes --json
 fitness-tracker hevy exercise-templates create \
   --title "Template Title" \
   --type weight_reps \
@@ -373,6 +312,9 @@ fitness-tracker hevy exercise-templates create \
 fitness-tracker hevy exercise-templates ensure-from-plan PLAN.json --dry-run --json
 fitness-tracker hevy exercise-templates ensure-from-plan PLAN.json --yes --json
 ```
+
+Before deleting a template that has local or historical references, migrate those
+references with `hevy migrate-exercise-template`.
 
 Exercise Links:
 
@@ -393,3 +335,7 @@ Exercise Links:
 fitness-tracker exercise-links inspect --truecoach-exercise-id TRUECOACH_EXERCISE_ID --json
 fitness-tracker exercise-links find-unlinked --json
 ```
+
+### Result metadata and attachments
+
+See the [runbook's result formatting](sync-hevy-workouts.md#result-formatting-and-athlete-comments) and [cardio graph rules](sync-hevy-workouts.md#cardio-graphs-and-verification).

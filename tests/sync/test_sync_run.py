@@ -10,7 +10,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from fitness_tracker.apis.hevy_app.types import UpdatedWorkout, Workout
+from fitness_tracker.apis.hevy_app.types import DeletedWorkout, UpdatedWorkout, Workout
+from fitness_tracker.database.models.sync import SyncCheckpoint
 from fitness_tracker.database.models.hevy_app import HevyAppExercise
 from fitness_tracker.database.models.tracker import Exercise as TrackerExercise
 from fitness_tracker.database.models.true_coach import (
@@ -23,8 +24,10 @@ from fitness_tracker.sync._service import SyncService
 from fitness_tracker.sync.adapters.file_checkpoint_store import (
     FileCheckpointStore,
     HEVY_CHECKPOINT_KEY,
+    HEVY_WORKOUT_EVENTS_CHECKPOINT_KEY,
     InMemoryCheckpointStore,
 )
+from fitness_tracker.sync.adapters.database_checkpoint_store import DatabaseCheckpointStore
 from fitness_tracker.sync.true_coach_hevy.sync import (
     LEGACY_DIRECT_ROUTINE_CREATION_ERROR,
     TrueCoachToHevySyncronizer,
@@ -79,7 +82,7 @@ def test_should_update_hevy_checkpoint_after_run_when_using_in_memory_store(
     store,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Checkpoint for Hevy is written to ``now`` after a successful Hevy step."""
+    """A run with no Hevy source events does not advance the checkpoint to wall time."""
     checkpoints = InMemoryCheckpointStore(
         {HEVY_CHECKPOINT_KEY: datetime(2026, 4, 1, tzinfo=UTC)},
     )
@@ -95,7 +98,7 @@ def test_should_update_hevy_checkpoint_after_run_when_using_in_memory_store(
     fixed_now = datetime(2026, 4, 6, 12, 0, tzinfo=UTC)
     result = svc.run(now=fixed_now)
 
-    assert checkpoints.read(HEVY_CHECKPOINT_KEY, _SENTINEL) == fixed_now
+    assert checkpoints.read(HEVY_CHECKPOINT_KEY, _SENTINEL) == datetime(2026, 4, 1, tzinfo=UTC)
     assert result.outcome == "success"
     assert result.hevy_event_count == 0
 
@@ -182,7 +185,7 @@ def test_should_sync_true_coach_workouts_only_when_fetch_returns_payload(
     monkeypatch.setattr(svc, "sync_hevy_workouts", lambda since: [])
     monkeypatch.setattr(svc, "sync_assessments", lambda: None)
     monkeypatch.setattr(svc, "clear_hevy_routines", lambda **_: 0)
-    monkeypatch.setattr(svc, "fetch_recent_true_coach_workouts", lambda: SimpleNamespace())
+    monkeypatch.setattr(svc, "fetch_recent_true_coach_workouts", SimpleNamespace)
     monkeypatch.setattr(
         svc,
         "sync_true_coach_workouts",
@@ -194,25 +197,19 @@ def test_should_sync_true_coach_workouts_only_when_fetch_returns_payload(
     assert tc_called == [True, True]
 
 
-def test_hevy_workout_updates_use_result_sync_workflow(
-    store,
-) -> None:
-    """Updated Hevy Workouts cascade through the strict Result sync workflow."""
-    checkpoints = InMemoryCheckpointStore()
-    deps = _deps_with_mocks(store, checkpoints)
-    svc = SyncService(deps)
+def test_hevy_workout_updates_use_resumable_workflow(store, monkeypatch) -> None:
+    """The public facade uses the complete import/reconcile/result pipeline."""
+    from fitness_tracker.sync.hevy_workouts.workflow import HevyWorkoutSync
+
+    deps = _deps_with_mocks(store, InMemoryCheckpointStore())
     event = UpdatedWorkout(type="updated", workout=_hevy_workout("hevy-workout-1"))
 
-    svc._hevy_to_tracker.sync_workouts = MagicMock(return_value=[event])
-    svc._hevy_result_sync_workflow.sync_one = MagicMock()
+    def run(workflow):
+        workflow.events = [event]
+        return {"ok": True, "workouts": []}
 
-    result = svc.sync_hevy_workouts(since=datetime(2026, 5, 20, tzinfo=UTC))
-
-    assert result == [event]
-    svc._hevy_result_sync_workflow.sync_one.assert_called_once_with(
-        "hevy-workout-1",
-        workout_item_writer=svc._true_coach_workout_item_writer,
-    )
+    monkeypatch.setattr(HevyWorkoutSync, "run", run)
+    assert SyncService(deps).sync_hevy_workouts(since=datetime(2026, 5, 20, tzinfo=UTC)) == [event]
 
 
 def test_create_hevy_routine_uses_strict_review_apply_workflow(
@@ -278,8 +275,9 @@ def test_should_populate_sync_run_result_counters_from_run(
     monkeypatch.setattr(
         svc,
         "replace_due_hevy_routines",
-        lambda workouts: batched.append([workout.id for workout in workouts])
-        or _applied_routine_batch_result(),
+        lambda workouts: (
+            batched.append([workout.id for workout in workouts]) or _applied_routine_batch_result()
+        ),
     )
 
     result = svc.run(now=datetime(2026, 1, 1, tzinfo=UTC))
@@ -441,25 +439,62 @@ def test_should_read_legacy_hevy_last_sync_when_json_missing(tmp_path) -> None:
     assert got == datetime(2026, 3, 15, 8, 0, tzinfo=UTC)
 
 
-def test_should_use_fixed_now_for_hevy_checkpoint_write(
+def test_should_apply_overlap_when_reading_existing_hevy_checkpoint(
     store,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """``run(now=...)`` writes the supplied instant to the checkpoint."""
-    checkpoints = InMemoryCheckpointStore()
+    """Existing Hevy source watermarks are read with a five-minute overlap."""
+    checkpoints = InMemoryCheckpointStore(
+        {HEVY_WORKOUT_EVENTS_CHECKPOINT_KEY: datetime(2030, 6, 1, 15, 30, tzinfo=UTC)}
+    )
     deps = _deps_with_mocks(store, checkpoints)
     svc = SyncService(deps)
-    fixed = datetime(2030, 6, 1, 15, 30, tzinfo=UTC)
+    captured: dict[str, datetime] = {}
 
     monkeypatch.setattr(svc, "sync_apple_health", lambda: None)
-    monkeypatch.setattr(svc, "sync_hevy_workouts", lambda since: [])
+
+    def capture_since(since: datetime) -> list:
+        captured["since"] = since
+        return []
+
+    monkeypatch.setattr(svc, "sync_hevy_workouts", capture_since)
     monkeypatch.setattr(svc, "sync_assessments", lambda: None)
     monkeypatch.setattr(svc, "clear_hevy_routines", lambda **_: 0)
     monkeypatch.setattr(svc, "fetch_recent_true_coach_workouts", lambda: None)
     monkeypatch.setattr(svc, "get_due_workouts", lambda **_: [])
 
-    svc.run(now=fixed)
-    assert checkpoints.read(HEVY_CHECKPOINT_KEY, _SENTINEL) == fixed
+    svc.run(now=datetime(2030, 6, 1, 16, 0, tzinfo=UTC))
+    assert captured["since"] == datetime(2030, 6, 1, 15, 25, tzinfo=UTC)
+
+
+def test_database_checkpoint_store_seeds_from_legacy_file(store, tmp_path: Path) -> None:
+    """Missing DB checkpoint seeds from the legacy JSON file, then writes only DB."""
+    legacy_path = tmp_path / "sync_checkpoints.json"
+    legacy_path.write_text('{"hevy": "2026-03-15T08:00:00+00:00"}', encoding="utf-8")
+    checkpoints = DatabaseCheckpointStore(
+        store=store,
+        fallback=FileCheckpointStore(path=legacy_path),
+    )
+
+    got = checkpoints.read(
+        HEVY_WORKOUT_EVENTS_CHECKPOINT_KEY,
+        datetime(2000, 1, 1, tzinfo=UTC),
+    )
+
+    assert got == datetime(2026, 3, 15, 8, tzinfo=UTC)
+    with store.unit_of_work() as uow:
+        checkpoint = uow.session.get(
+            SyncCheckpoint,
+            key=HEVY_WORKOUT_EVENTS_CHECKPOINT_KEY,
+        )
+        assert checkpoint is not None
+        assert _utc(checkpoint.source_watermark_at) == datetime(2026, 3, 15, 8, tzinfo=UTC)
+
+
+def _utc(value: datetime) -> datetime:
+    if value.tzinfo is None:
+        return value.replace(tzinfo=UTC)
+    return value.astimezone(UTC)
 
 
 def _applied_routine_batch_result() -> RoutineReplacementBatchResult:

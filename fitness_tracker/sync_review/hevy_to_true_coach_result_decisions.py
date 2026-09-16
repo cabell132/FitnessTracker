@@ -24,7 +24,7 @@ class DecisionValidationState:
 
     target_items: dict[int, dict[str, Any]]
     used_hevy_item_ids: dict[int, int]
-    used_target_ids: dict[int, int]
+    used_target_ids: dict[int, list[int]]
 
 
 class HevyToTrueCoachResultDecisionBuilder:
@@ -136,7 +136,7 @@ class HevyToTrueCoachResultDecisionBuilder:
         self,
         plan: dict[str, Any],
         decisions: dict[str, Any],
-    ) -> dict[int, int]:
+    ) -> dict[int, list[int]]:
         """Map effective True Coach target ids back to performed Hevy item ids.
 
         Args:
@@ -144,7 +144,7 @@ class HevyToTrueCoachResultDecisionBuilder:
             decisions (dict[str, Any]): Editable Agent decisions.
 
         Returns:
-            dict[int, int]: Effective True Coach item ids mapped to Hevy item ids.
+            dict[int, list[int]]: Effective True Coach item ids mapped to Hevy item ids.
         """
         return _hevy_item_ids_by_target_id(plan, decisions)
 
@@ -215,14 +215,22 @@ def _build_true_coach_update_request(
     decision_items = _decision_items_by_hevy_id(decisions)
     targets = _target_items_by_id(plan)
     allow_partial = bool(decisions.get("allow_partial_apply"))
-    updates = []
+    grouped_items: dict[int, list[tuple[dict[str, Any], dict[str, Any]]]] = {}
     for item in plan["items"]:
         decision = decision_items.get(item["hevy_workout_item_id"], {})
         if not _is_sync_item_with_result(item, decision):
             continue
         if allow_partial and not _is_safe_partial_sync_item(item, decision, targets):
             continue
-        updates.append(_true_coach_update_operation(item, decision, targets))
+        target_id = _effective_target_id(item, decision)
+        if target_id is None:
+            msg = f"Hevy item {item['hevy_workout_item_id']} has no True Coach target"
+            raise HevyToTrueCoachResultApplyError(msg)
+        grouped_items.setdefault(target_id, []).append((item, decision))
+    updates = [
+        _true_coach_update_operation(target_id, item_decisions, targets)
+        for target_id, item_decisions in grouped_items.items()
+    ]
     return {
         "workout_id": plan["workout"]["true_coach_workout_id"],
         "hevy_workout_id": plan["workout"]["hevy_workout_id"],
@@ -275,16 +283,18 @@ def _completion_status(
 def _hevy_item_ids_by_target_id(
     plan: dict[str, Any],
     decisions: dict[str, Any],
-) -> dict[int, int]:
+) -> dict[int, list[int]]:
     decision_items = _decision_items_by_hevy_id(decisions)
-    hevy_item_ids_by_target_id = {}
+    hevy_item_ids_by_target_id: dict[int, list[int]] = {}
     for item in plan["items"]:
         target_id = _effective_target_id(
             item,
             decision_items.get(item["hevy_workout_item_id"], {}),
         )
         if target_id is not None:
-            hevy_item_ids_by_target_id[target_id] = int(item["hevy_workout_item_id"])
+            hevy_item_ids_by_target_id.setdefault(target_id, []).append(
+                int(item["hevy_workout_item_id"])
+            )
     return hevy_item_ids_by_target_id
 
 
@@ -335,33 +345,28 @@ def _is_safe_partial_sync_item(
 
 
 def _true_coach_update_operation(
-    item: dict[str, Any],
-    decision: dict[str, Any],
+    target_id: int,
+    item_decisions: list[tuple[dict[str, Any], dict[str, Any]]],
     targets: dict[int, dict[str, Any]],
 ) -> dict[str, Any]:
-    target_id = _effective_target_id(item, decision)
-    if target_id is None:
-        msg = f"Hevy item {item['hevy_workout_item_id']} has no True Coach target"
-        raise HevyToTrueCoachResultApplyError(msg)
     target = targets[target_id]
     return {
         "method": "PUT",
         "endpoint": f"workout_items/{target_id}",
-        "body": {"workout_item": _true_coach_workout_item_payload(target, item, decision)},
+        "body": {"workout_item": _true_coach_workout_item_payload(target, item_decisions)},
     }
 
 
 def _true_coach_workout_item_payload(
     target: dict[str, Any],
-    item: dict[str, Any],
-    decision: dict[str, Any],
+    item_decisions: list[tuple[dict[str, Any], dict[str, Any]]],
 ) -> dict[str, Any]:
     return {
         "id": target["true_coach_workout_item_id"],
         "workout_id": target["workout_id"],
         "name": target["name"],
         "info": target["info"],
-        "result": _result_text(item, decision),
+        "result": _combined_result_text(item_decisions, target),
         "is_circuit": target["is_circuit"],
         "state": "completed",
         "state_event": "mark_as_completed",
@@ -371,7 +376,17 @@ def _true_coach_workout_item_payload(
     }
 
 
-def _result_text(item: dict[str, Any], decision: dict[str, Any]) -> str:
+def _combined_result_text(
+    item_decisions: list[tuple[dict[str, Any], dict[str, Any]]], target: dict[str, Any]
+) -> str:
+    return "\n".join(
+        result_text
+        for item, decision in item_decisions
+        if (result_text := _result_text(item, decision, target))
+    ).strip()
+
+
+def _result_text(item: dict[str, Any], decision: dict[str, Any], target: dict[str, Any]) -> str:
     context_lines = []
     performed_as = str(decision.get("performed_as") or "").strip()
     if performed_as:
@@ -380,6 +395,29 @@ def _result_text(item: dict[str, Any], decision: dict[str, Any]) -> str:
     if order_context:
         context_lines.append(f"Order context: {order_context}")
     context_lines.append(str(item["proposed_result_text"]).strip())
+    if decision.get("athlete_notes") is not None:
+        if not isinstance(decision["athlete_notes"], str):
+            msg = "athlete_notes must be a string or null"
+            raise HevyToTrueCoachResultApplyError(msg)
+        notes = decision["athlete_notes"].strip()
+    else:
+        prescription = {line.strip() for line in str(target.get("info") or "").splitlines()}
+        prescription.update(item.get("prescription_note_lines", []))
+        notes = "\n".join(
+            line
+            for line in str(item.get("notes") or "").splitlines()
+            if line.strip() not in prescription
+            and not line.strip().startswith(
+                (
+                    "TrueCoachWorkoutId:",
+                    "RoutineBatch:",
+                    "TrueCoachWorkoutItemId:",
+                    "Concept2Result:",
+                )
+            )
+        ).strip()
+    if notes:
+        context_lines.append(notes)
     return "\n".join(context_lines).strip()
 
 
@@ -416,6 +454,10 @@ def _item_decision_blockers(
         return [
             f"Hevy item {item['hevy_workout_item_id']} has unsupported decision action: {action}"
         ]
+    if item.get("athlete_notes_review_required") and decision.get("athlete_notes") is None:
+        return [f"Hevy item {item['hevy_workout_item_id']} needs explicit athlete_notes review"]
+    if decision.get("athlete_notes") is not None and not isinstance(decision["athlete_notes"], str):
+        return ["athlete_notes must be a string or null"]
     return _sync_decision_blockers(item, decision, state)
 
 
@@ -460,12 +502,7 @@ def _record_mapping_blockers(
             f"{state.used_hevy_item_ids[hevy_item_id]} and {target_id}"
         )
     state.used_hevy_item_ids[hevy_item_id] = target_id
-    if target_id in state.used_target_ids:
-        blockers.append(
-            f"True Coach Workout Item {target_id} receives multiple performed Hevy items: "
-            f"{state.used_target_ids[target_id]} and {hevy_item_id}"
-        )
-    state.used_target_ids[target_id] = hevy_item_id
+    state.used_target_ids.setdefault(target_id, []).append(hevy_item_id)
     return blockers
 
 

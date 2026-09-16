@@ -1,5 +1,6 @@
 """Live adapters used by sync and review workflows."""
 
+from fitness_tracker.sync.adapters.database_checkpoint_store import DatabaseCheckpointStore
 from fitness_tracker.sync.adapters.file_checkpoint_store import (
     FileCheckpointStore,
     InMemoryCheckpointStore,
@@ -11,6 +12,7 @@ from fitness_tracker.sync.adapters.true_coach_workout_item_writer import (
 )
 
 __all__ = [
+    "DatabaseCheckpointStore",
     "FileCheckpointStore",
     "HevyRoutineWriterAdapter",
     "HevyWorkoutWriterAdapter",

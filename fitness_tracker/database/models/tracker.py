@@ -36,11 +36,14 @@ them in loops should prefer UoW query helpers to avoid N+1.
 from typing import TYPE_CHECKING, Optional
 
 from sqlalchemy import (
+    JSON,
+    Boolean,
     Column,
     DateTime,
     Float,
     ForeignKey,
     Integer,
+    Numeric,
     String,
     Text,
     UniqueConstraint,
@@ -116,6 +119,32 @@ class Workout(BaseModel):
     )
 
 
+class Equipment(BaseModel):
+    """Gym equipment and the meaning of weights recorded when using it.
+
+    Unknown base mass or base inclusion stays null. Details hold equipment-specific
+    facts such as available plate sizes; base mass is not measured resistance.
+    """
+
+    __tablename__: str = __qualname__
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    name = Column(String, nullable=False)
+    loading_type = Column(String, nullable=False)
+    base_weight_kg = Column(Numeric(12, 3), nullable=True)
+    logged_weight_includes_base = Column(Boolean, nullable=True)
+    details = Column(JSON, nullable=False, default=dict)
+
+
+class ExerciseEquipment(BaseModel):
+    """Compatible equipment choices, independent of defaults and performed use."""
+
+    __tablename__: str = __qualname__
+
+    exercise_id = Column(Integer, ForeignKey("Exercise.id", ondelete="CASCADE"), primary_key=True)
+    equipment_id = Column(Integer, ForeignKey("Equipment.id", ondelete="CASCADE"), primary_key=True)
+
+
 class WorkoutItem(BaseModel):
     """Represents an item in a workout, including details about the exercise, position, and associated apps.
 
@@ -143,10 +172,12 @@ class WorkoutItem(BaseModel):
     hevy_app_id = Column(Integer, ForeignKey("HevyAppWorkoutItem.id"), nullable=True)
     true_coach_id = Column(Integer, ForeignKey("TrueCoachWorkoutItem.id"), nullable=True)
     rest = Column(Integer, nullable=False, default=90)
+    equipment_id = Column(Integer, ForeignKey("Equipment.id", ondelete="RESTRICT"), nullable=True)
 
     # Relationships
     workout: Mapped["Workout"] = relationship("Workout", back_populates="workout_items")
     exercise: Mapped["Exercise"] = relationship("Exercise")
+    equipment: Mapped[Optional["Equipment"]] = relationship("Equipment")
     hevy_app: Mapped[Optional["HevyAppWorkoutItem"]] = relationship(
         "HevyAppWorkoutItem",
         # Overlaps: true_coach, HevyAppWorkoutItem.true_coach (shared WorkoutItem FKs).
@@ -189,8 +220,15 @@ class Exercise(BaseModel):
         default=None,
     )
     true_coach_id = Column(Integer, ForeignKey("TrueCoachExercise.id"), nullable=True)
+    default_equipment_id = Column(
+        Integer, ForeignKey("Equipment.id", ondelete="RESTRICT"), nullable=True
+    )
 
     # Relationships
+    default_equipment: Mapped[Optional["Equipment"]] = relationship("Equipment")
+    equipment_options: Mapped[list["Equipment"]] = relationship(
+        "Equipment", secondary="ExerciseEquipment"
+    )
     hevy_app: Mapped["HevyAppExercise"] = relationship(
         "HevyAppExercise",
         # Overlaps: true_coach, HevyAppExercise.true_coach (shared Exercise hub FKs).
@@ -242,8 +280,10 @@ class Sets(BaseModel):
     weight_kg = Column(Float, nullable=True)
     reps = Column(Integer, nullable=True)
     distance_meters = Column(Integer, nullable=True)
-    duration_seconds = Column(Integer, nullable=True)
-    rpe = Column(Integer, nullable=True)
+    duration_seconds = Column(Numeric(12, 3, asdecimal=False), nullable=True)
+    rpe = Column(Float, nullable=True)
+    completed_at = Column(DateTime(timezone=True), nullable=True)
+    completion_source = Column(String, nullable=True)
     hevy_app_id = Column(Integer, ForeignKey("HevyAppSets.id"), nullable=True)
 
     # Relationships

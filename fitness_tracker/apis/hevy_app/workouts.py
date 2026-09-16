@@ -4,6 +4,10 @@ from datetime import UTC, datetime
 
 from fitness_tracker.apis.base import parse_response
 from fitness_tracker.apis.session import APISession
+from fitness_tracker.apis.hevy_app.web._resource import WebSession, segment
+from fitness_tracker.apis.hevy_app.web.models import WebWorkout
+from fitness_tracker.apis.hevy_app.workout_update import SetCorrection, prepare_corrections
+from fitness_tracker.apis.hevy_app.workout_update import EditableWorkout, prepare_update
 from fitness_tracker.apis.hevy_app.types import (
     PaginatedWorkoutEvents,
     PostWorkoutsRequestBody,
@@ -16,13 +20,15 @@ from fitness_tracker.apis.hevy_app.types import (
 class HevyAppWorkouts:
     """Workout listing, events, and mutation helpers."""
 
-    def __init__(self, session: APISession) -> None:
+    def __init__(self, session: APISession, web_session: WebSession | None = None) -> None:
         """Attach the REST session used for all workout calls.
 
         Args:
             session (APISession): Authenticated API session.
+            web_session (WebSession | None): Authenticated native session required for edits.
         """
         self._session = session
+        self._web_session = web_session
         self.endpoint = "/workouts"
 
     def get(self, page: int = 1, per_page: int = 10) -> WorkoutResponse | None:
@@ -83,46 +89,105 @@ class HevyAppWorkouts:
         data = self._session.make_request(method="GET", endpoint=endpoint, params=query)
         return parse_response(data, PaginatedWorkoutEvents)
 
-    def update_workout(self, workout_id: str, workout: Workout) -> Workout | None:
-        """Replace workout fields with a full ``Workout`` model.
+    def update_workout(  # noqa: PLR0915
+        self, workout_id: str, workout: Workout
+    ) -> Workout | None:
+        """Apply a positional edit through v2 and verify preserved metadata.
 
         Args:
-            workout_id (str): Workout id.
-            workout (Workout): Replacement payload.
+            workout_id (str): Existing workout ID.
+            workout (Workout): Edited public snapshot with its original updated_at.
 
         Returns:
-            Workout | None: Parsed workout, or ``None`` when empty.
+            Workout | None: Refreshed public workout after verified native readback.
+
+        Raises:
+            ValueError: If web auth is unavailable, snapshots conflict, structure
+                changes, or readback does not match the intended writable fields.
+
+        Native saves regenerate set IDs and may recalculate PRs. Callers caching
+        native identities must refresh their mappings after a successful edit.
         """
-        endpoint = f"{self.endpoint}/{workout_id}"
-        payload = {
-            "title": workout.title,
-            "description": workout.description or None,
-            "start_time": workout.start_time,
-            "end_time": workout.end_time,
-            "is_private": False,
-            "exercises": [
-                {
-                    "exercise_template_id": exercise.exercise_template_id,
-                    "superset_id": exercise.superset_id,
-                    "notes": exercise.notes or None,
-                    "sets": [
-                        workout_set.model_dump(exclude={"index"}) for workout_set in exercise.sets
-                    ],
-                }
-                for exercise in workout.exercises
-            ],
-        }
-        data = self._session.make_request(
-            method="PUT", endpoint=endpoint, json={"workout": payload}
+        if self._web_session is None:
+            message = "A Hevy web session is required for metadata-preserving workout edits"
+            raise ValueError(message)
+        if workout.id != workout_id:
+            message = "Workout ID mismatch"
+            raise ValueError(message)
+        endpoint = f"/workout/{segment(workout_id)}"
+        before = self._web_session.make_request(method="GET", endpoint=endpoint)
+        current = EditableWorkout.model_validate(before)
+        baseline = self.get_workout(workout_id)
+        if baseline is None:
+            message = "Current public workout could not be read"
+            raise ValueError(message)
+        intended = prepare_update(current, baseline, workout)
+        latest = self._web_session.make_request(method="GET", endpoint=endpoint)
+        if latest != before:
+            message = "Workout changed while preparing the update"
+            raise ValueError(message)
+        self._web_session.make_request(
+            method="PUT",
+            endpoint=f"/v2/workout/{segment(workout_id)}",
+            json={
+                "workoutUpdate": intended.model_dump(mode="json", exclude_unset=True),
+                "update_routine_values": False,
+                "share_to_strava": False,
+            },
         )
-        if data:
-            if "workout" in data:
-                workout_data = data["workout"]
-                if isinstance(workout_data, list):
-                    workout_data = workout_data[0]
-                return Workout(**workout_data)
-            return parse_response(data, Workout)
-        return None
+        actual = self._web_session.make_request(method="GET", endpoint=endpoint)
+        if EditableWorkout.model_validate(actual) != intended:
+            message = (
+                "Hevy workout verification failed after write; inspect remote data before retrying"
+            )
+            raise ValueError(message)
+        return self.get_workout(workout_id)
+
+    def correct_sets(
+        self, workout_id: str, expected: WebWorkout, corrections: list[SetCorrection]
+    ) -> WebWorkout:
+        """Correct reviewed sets through native v2 and verify every writable field.
+
+        Args:
+            workout_id (str): Hevy API Workout UUID.
+            expected (WebWorkout): Reviewed source identity and metadata.
+            corrections (list[SetCorrection]): Reviewed exact Concept2 corrections.
+
+        Returns:
+            WebWorkout: Result of the operation.
+
+        Raises:
+            ValueError: If evidence is missing, inconsistent, or requires review.
+        """
+        if self._web_session is None:
+            msg = "Hevy web authentication is required for Set corrections"
+            raise ValueError(msg)
+        endpoint = f"/workout/{segment(workout_id)}"
+        before = self._web_session.make_request(method="GET", endpoint=endpoint)
+        if WebWorkout.model_validate(before) != expected or expected.id != workout_id:
+            msg = "Hevy changed since correction review; regenerate the plan"
+            raise ValueError(msg)
+        current = EditableWorkout.model_validate(before)
+        intended = prepare_corrections(current, expected, corrections)
+        if intended == current:
+            return expected
+        if self._web_session.make_request(method="GET", endpoint=endpoint) != before:
+            msg = "Hevy changed while preparing corrections"
+            raise ValueError(msg)
+        self._web_session.make_request(
+            method="PUT",
+            endpoint=f"/v2/workout/{segment(workout_id)}",
+            json={
+                "workoutUpdate": intended.model_dump(mode="json", exclude_unset=True),
+                "update_routine_values": False,
+                "share_to_strava": False,
+            },
+        )
+        actual = self._web_session.make_request(method="GET", endpoint=endpoint)
+        if EditableWorkout.model_validate(actual) != intended:
+            msg = "Hevy correction verification failed after write; inspect before retry"
+            raise ValueError(msg)
+        return WebWorkout.model_validate(actual)
 
     def create(self, workout: PostWorkoutsRequestBody) -> PostWorkoutsResponse | None:
         """Create a workout from the POST DTO.

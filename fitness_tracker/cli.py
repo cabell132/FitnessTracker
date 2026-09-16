@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any, cast, get_args
 
 import requests
+import dropbox
 import urllib3
 from pydantic import ValidationError
 from rapidfuzz import fuzz, process
@@ -49,6 +50,10 @@ from fitness_tracker.database.models.hevy_app import (
 )
 from fitness_tracker.database.models.true_coach import TrueCoachWorkout, TrueCoachWorkoutItem
 from fitness_tracker.hevy_auth_cli import add_hevy_auth_parser, run_hevy_auth_command
+from fitness_tracker.sync.hevy_workouts.cli import add_parser as add_hevy_sync_parser
+from fitness_tracker.sync.hevy_workouts.cli import run as run_hevy_sync_command
+from fitness_tracker.sync.concept2_tracker.cli import add_parser as add_concept2_parser
+from fitness_tracker.sync.concept2_tracker.cli import run as run_concept2_command
 from fitness_tracker.maintenance.hevy_exercise_migration import (
     HevyExerciseTemplateMigrationService,
     MigrationError,
@@ -67,6 +72,7 @@ from fitness_tracker.sync.adapters import (
     TrueCoachWorkoutItemWriterAdapter,
 )
 from fitness_tracker.sync.true_coach_tracker.sync import TrueCoachToFitnessTrackerSyncronizer
+from fitness_tracker.sync_review.cardio_graphs import CardioGraphBuilder, DropboxHealthExports
 from fitness_tracker.sync_review import (
     HevyToTrueCoachResultApplyError,
     HevyToTrueCoachResultApplyResult,
@@ -108,6 +114,10 @@ def main(argv: list[str] | None = None) -> int:  # noqa: C901, PLR0911, PLR0912,
     """
     parser = _build_parser()
     args = parser.parse_args(argv)
+    if args.command == "sync-hevy":
+        return run_hevy_sync_command(args)
+    if args.command == "concept2":
+        return run_concept2_command(args)
     if args.command == "hevy" and args.hevy_command == "migrate-exercise-template":
         return _migrate_exercise_template(args)
     if args.command == "hevy" and args.hevy_command == "routines":
@@ -163,6 +173,8 @@ def main(argv: list[str] | None = None) -> int:  # noqa: C901, PLR0911, PLR0912,
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="fitness-tracker")
     subparsers = parser.add_subparsers(dest="command")
+    add_hevy_sync_parser(subparsers)
+    add_concept2_parser(subparsers)
     _add_hevy_parser(subparsers)
     _add_truecoach_parser(subparsers)
     _add_exercise_links_parser(subparsers)
@@ -536,7 +548,7 @@ def _add_sync_review_parser(
     truecoach_to_hevy.add_argument("--summary", action="store_true")
 
     hevy_to_truecoach_results = sync_review_subparsers.add_parser("hevy-to-truecoach-results")
-    hevy_to_truecoach_results.add_argument("--workout-id", required=True)
+    _add_result_source_arguments(hevy_to_truecoach_results)
     hevy_to_truecoach_results.add_argument(
         "--db", help="SQLite database path. Prefer --database-url."
     )
@@ -554,6 +566,15 @@ def _add_sync_review_parser(
     )
 
 
+def _add_result_source_arguments(parser: Any) -> None:
+    parser.add_argument("--workout-id", required=True)
+    parser.add_argument(
+        "--with-set-metadata",
+        action="store_true",
+        help="Read Hevy web completion times and RPE for the result preview/apply.",
+    )
+
+
 def _add_sync_apply_parser(
     subparsers: Any,
 ) -> None:
@@ -561,7 +582,7 @@ def _add_sync_apply_parser(
     sync_apply_subparsers = sync_apply.add_subparsers(dest="sync_apply_command")
 
     hevy_to_truecoach_results = sync_apply_subparsers.add_parser("hevy-to-truecoach-results")
-    hevy_to_truecoach_results.add_argument("--workout-id", required=True)
+    _add_result_source_arguments(hevy_to_truecoach_results)
     hevy_to_truecoach_results.add_argument(
         "--db", help="SQLite database path. Prefer --database-url."
     )
@@ -1655,13 +1676,20 @@ def _sync_review_truecoach_to_hevy(args: argparse.Namespace) -> int:
 
 def _sync_review_hevy_to_truecoach_results(args: argparse.Namespace) -> int:
     store = Store(_engine_from_args(args))
-    service = HevyToTrueCoachResultReviewService(store=store, output_root=Path(args.output_dir))
+    service = HevyToTrueCoachResultReviewService(
+        store=store,
+        output_root=Path(args.output_dir),
+        workout_reader=_hevy_client_from_config().web.workouts.get
+        if args.with_set_metadata
+        else None,
+        cardio_graphs=_cardio_graph_builder_from_config() if args.with_set_metadata else None,
+    )
     try:
         bundle = service.write_review(
             args.workout_id,
             decisions_path=_decisions_path_from_args(args),
         )
-    except HevyToTrueCoachResultReviewError as exc:
+    except (HevyToTrueCoachResultReviewError, HevyAppAPIError) as exc:
         _emit(f"Error: {exc}")
         return 2
     _print_hevy_to_truecoach_result_review_summary(bundle)
@@ -1673,7 +1701,14 @@ def _sync_apply_hevy_to_truecoach_results(args: argparse.Namespace) -> int:
         _emit("Error: real apply requires --yes")
         return 2
     store = Store(_engine_from_args(args))
-    service = HevyToTrueCoachResultReviewService(store=store, output_root=Path(args.output_dir))
+    service = HevyToTrueCoachResultReviewService(
+        store=store,
+        output_root=Path(args.output_dir),
+        workout_reader=_hevy_client_from_config().web.workouts.get
+        if args.with_set_metadata
+        else None,
+        cardio_graphs=_cardio_graph_builder_from_config() if args.with_set_metadata else None,
+    )
     decisions_path = _decisions_path_from_args(args)
     try:
         if args.dry_run:
@@ -1688,7 +1723,11 @@ def _sync_apply_hevy_to_truecoach_results(args: argparse.Namespace) -> int:
                 workout_item_writer=_truecoach_workout_item_writer_from_config(),
                 decisions_path=decisions_path,
             )
-    except (HevyToTrueCoachResultReviewError, HevyToTrueCoachResultApplyError) as exc:
+    except (
+        HevyToTrueCoachResultReviewError,
+        HevyToTrueCoachResultApplyError,
+        HevyAppAPIError,
+    ) as exc:
         _emit(f"Error: {exc}")
         return 2
     _print_hevy_to_truecoach_result_apply_summary(result)
@@ -1734,6 +1773,12 @@ def _truecoach_workout_item_writer_from_config() -> TrueCoachWorkoutItemWriterAd
             password=cfg.truecoach_password.get_secret_value(),
         )
     )
+
+
+def _cardio_graph_builder_from_config() -> CardioGraphBuilder:
+    cfg = Config.from_env()
+    source = DropboxHealthExports(dropbox.Dropbox(cfg.dropbox_access_token.get_secret_value()))
+    return CardioGraphBuilder(source.read_day)
 
 
 def _workout_backfill_candidates(args: argparse.Namespace) -> int:

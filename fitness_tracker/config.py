@@ -21,6 +21,7 @@ class Config:
     email: str
     database_url: str = "sqlite:///fitness_tracker.db"
     hevy_web_api_key: SecretStr = field(default_factory=lambda: SecretStr(""))
+    concept2_access_token: SecretStr = field(default_factory=lambda: SecretStr(""))
     llm_model: str = "gpt-4o-mini-2024-07-18"
     llm_temperature: float = 0.0
     llm_max_tokens: int = 150
@@ -56,6 +57,7 @@ class Config:
             )
         return cls(
             hevy_api_key=SecretStr(os.environ["HEVY_API_KEY"]),
+            concept2_access_token=SecretStr(os.environ.get("CONCEPT2_ACCESS_TOKEN", "")),
             hevy_web_api_key=SecretStr(os.environ.get("HEVY_WEB_API_KEY", "")),
             openai_api_key=SecretStr(os.environ["OPENAI_API_KEY"]),
             truecoach_password=SecretStr(os.environ["TRUECOACH_PASSWORD"]),

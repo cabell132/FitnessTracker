@@ -11,12 +11,52 @@ from fitness_tracker.apis.hevy_app.types import (
     Workout as HevyWorkoutPayload,
 )
 from fitness_tracker.config import Config
+from fitness_tracker.apis.hevy_app.types.set import Set
 from fitness_tracker.database.models.hevy_app import (
     HevyAppExercise,
     HevyAppWorkout,
     HevyAppWorkoutItem,
+    HevyAppSets,
 )
 from fitness_tracker.database.store import Store
+
+
+def test_reimport_refreshes_existing_workout_sets(store: Store) -> None:
+    """Athlete edits and added sets survive repeat imports without duplicates."""
+    with store.unit_of_work() as uow:
+        uow.add(
+            HevyAppExercise(
+                id="reimport", name="Squat", type="weight", equipment="barbell", default=True
+            )
+        )
+    workout = HevyWorkoutPayload(
+        id="reimport",
+        title="Squat",
+        description="",
+        start_time="2026-09-01T06:00:00Z",
+        end_time="2026-09-01T07:00:00Z",
+        created_at="2026-09-01T06:00:00Z",
+        updated_at="2026-09-01T07:00:00Z",
+        exercises=[
+            Exercise(
+                index=0,
+                title="Squat",
+                exercise_template_id="reimport",
+                sets=[Set(index=0, type="normal", weight_kg=37, reps=10)],
+            )
+        ],
+    )
+    with store.unit_of_work() as uow:
+        uow.hevy.add_workout(workout)
+    workout.exercises[0].sets[0].weight_kg = 37.5
+    workout.exercises[0].sets.append(Set(index=1, type="normal", weight_kg=40, reps=8))
+    for _ in range(2):
+        with store.unit_of_work() as uow:
+            uow.hevy.add_workout(workout)
+    item = store.query_one(HevyAppWorkoutItem, workout_id="reimport", index=0)
+    assert item is not None
+    sets = sorted(store.query_all(HevyAppSets, workout_item_id=item.id), key=lambda row: row.index)
+    assert [(row.index, row.weight_kg, row.reps) for row in sets] == [(0, 37.5, 10), (1, 40, 8)]
 
 
 def test_hevy_get_workout_returns_none(store: Store) -> None:

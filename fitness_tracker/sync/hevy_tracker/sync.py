@@ -2,6 +2,7 @@
 
 from datetime import datetime
 import re
+from collections.abc import Callable
 from typing import cast
 
 from fitness_tracker.apis import HevyAppClient
@@ -18,6 +19,8 @@ from fitness_tracker.llm.fitness_llm import FitnessLLM
 from logs import WideEvent
 
 _TRUE_COACH_WORKOUT_ID_MARKER = re.compile(r"(?m)^TrueCoachWorkoutId:\s*(?P<id>\d+)\s*$")
+
+HevyEventCheckpointCallback = Callable[[Tx, UpdatedWorkout | DeletedWorkout], None]
 
 
 def _parse_api_datetime(value: str) -> datetime:
@@ -151,6 +154,7 @@ class HevyToFitnessTrackerSyncronizer:
             true_coach_id (int): True Coach workout id scope.
         """
         uow.cross_domain.update_hevy_tracker_sets(true_coach_id)
+        uow.concept2.restore_authoritative_sets(true_coach_id)
 
     def insert_sets(self, uow: Tx, true_coach_id: int) -> None:
         """Insert missing set rows from Hevy data.
@@ -225,24 +229,40 @@ class HevyToFitnessTrackerSyncronizer:
             instance.hevy_app_id = hevy_exercise.exercise_template_id
             uow.session.merge(instance)
 
-    def sync_events(self, events: list[UpdatedWorkout | DeletedWorkout]) -> None:
+    def sync_events(
+        self,
+        events: list[UpdatedWorkout | DeletedWorkout],
+        *,
+        checkpoint_callback: HevyEventCheckpointCallback | None = None,
+    ) -> None:
         """Apply Hevy workout events to the database in batch.
 
         Args:
             events (list[UpdatedWorkout | DeletedWorkout]): Ordered Hevy events.
+            checkpoint_callback (HevyEventCheckpointCallback | None): Optional callback
+                invoked in the same transaction after a single event is persisted.
         """
-        with self._store.unit_of_work() as uow:
-            for event in events:
+        for event in events:
+            with self._store.unit_of_work() as uow:
                 if isinstance(event, UpdatedWorkout):
                     self.update_workout(uow, event)
                 elif isinstance(event, DeletedWorkout):
                     self.delete_workout(uow, event)
+                if checkpoint_callback is not None:
+                    checkpoint_callback(uow, event)
 
-    def sync_workouts(self, since: datetime) -> list[UpdatedWorkout | DeletedWorkout]:
+    def sync_workouts(
+        self,
+        since: datetime,
+        *,
+        checkpoint_callback: HevyEventCheckpointCallback | None = None,
+    ) -> list[UpdatedWorkout | DeletedWorkout]:
         """Fetch and apply Hevy workout events since a timestamp.
 
         Args:
             since (datetime): Lower bound for the Hevy events query.
+            checkpoint_callback (HevyEventCheckpointCallback | None): Optional callback
+                invoked in the same transaction after a single event is persisted.
 
         Returns:
             list[UpdatedWorkout | DeletedWorkout]: Events applied (oldest first).
@@ -265,7 +285,10 @@ class HevyToFitnessTrackerSyncronizer:
                                 res.events.append(event)
 
                 evt.set(event_count=len(res.events))
-                self.sync_events(res.events[::-1])
+                self.sync_events(
+                    res.events[::-1],
+                    checkpoint_callback=checkpoint_callback,
+                )
 
                 return res.events[::-1]
             evt.set(event_count=0)

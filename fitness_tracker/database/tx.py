@@ -45,6 +45,7 @@ from fitness_tracker.database.uow.hevy import HevyExerciseTemplateSource, HevyMi
 from fitness_tracker.database.uow.sql_ops import SqlOpsMixin
 from fitness_tracker.database.uow.tracker import TrackerMixin
 from fitness_tracker.database.uow.true_coach import TrueCoachMixin
+from fitness_tracker.database.uow.concept2 import Concept2Repository
 
 ExerciseTemplateFetcher = Callable[[str], ExerciseTemplate | None]
 
@@ -360,7 +361,9 @@ class Tx:
         self.true_coach: TrueCoachRepo = TrueCoachRepoImpl(session)
         self.tracker: TrackerRepo = TrackerRepoImpl(session)
         self.apple_health: AppleHealthRepo = AppleHealthRepoImpl(session)
+        self.concept2 = Concept2Repository(session)
         self.cross_domain: CrossDomainOps = CrossDomainOpsImpl(session)
+        self.orm = session
         self.session = SessionOpsImpl(session)
 
     def add(self, obj: BaseModel) -> None:

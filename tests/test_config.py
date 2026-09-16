@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import pytest
 from pydantic import SecretStr
 from sqlalchemy import create_engine
@@ -48,6 +50,7 @@ def test_sync_deps_from_config_wires_configured_credentials(
         def __init__(self, *, api_key: str, web_api_key: str) -> None:
             captured["hevy_api_key"] = api_key
             captured["hevy_web_api_key"] = web_api_key
+            self.web = SimpleNamespace(workouts=SimpleNamespace(get=lambda workout_id: None))
 
     class FakeTrueCoach:
         def __init__(self, *, email: str, password: str) -> None:
