@@ -208,7 +208,7 @@ class TrueCoachMixin(CrudMixin):
             workout_id (int): Parent workout id.
             workout_items (list[int]): Item ids to retain.
         """
-        items_to_keep = workout_items if workout_items else [-1]
+        items_to_keep = workout_items or [-1]
 
         tc_subq = (
             self._session.query(TrueCoachWorkoutItem.id)
