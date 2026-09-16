@@ -13,6 +13,18 @@
       }
     },
     {
+      "id": "bodyweight-calf-raise-isometric",
+      "source_template_names": ["Bodyweight Calf Raise"],
+      "item_patterns": ["\\biso(?:metric)?\\b|\\bhold\\b"],
+      "required_template": {
+        "title": "Calf Raise Isometric",
+        "expected_type": "duration",
+        "equipment_category": "bodyweight",
+        "muscle_group": "calves",
+        "other_muscles": []
+      }
+    },
+    {
       "id": "seated-knee-extension-isometric",
       "source_template_names": ["Seated Knee Extension"],
       "item_patterns": ["\\biso(?:metric)?\\b|\\bhold\\b"],
@@ -21,6 +33,58 @@
         "expected_type": "duration",
         "equipment_category": "machine",
         "muscle_group": "quadriceps",
+        "other_muscles": []
+      }
+    },
+    {
+      "id": "seated-hip-abduction-isometric",
+      "source_template_names": ["Seated Hip Abduction"],
+      "item_patterns": ["\\biso(?:metric)?\\b|\\bhold\\b"],
+      "required_template": {
+        "title": "Isometric Seated Hip Abduction",
+        "expected_type": "duration",
+        "equipment_category": "machine",
+        "muscle_group": "abductors",
+        "other_muscles": []
+      }
+    },
+    {
+      "id": "seated-hip-adduction-isometric",
+      "source_template_names": ["Seated Hip Adduction"],
+      "item_patterns": ["\\biso(?:metric)?\\b|\\bhold\\b"],
+      "required_template": {
+        "title": "Isometric Seated Hip Adduction",
+        "expected_type": "duration",
+        "equipment_category": "machine",
+        "muscle_group": "adductors",
+        "other_muscles": []
+      }
+    },
+    {
+      "id": "machine-preacher-curl-isometric-hold",
+      "source_template_names": ["Machine Preacher Curl", "Preacher Curl (Machine)"],
+      "item_patterns": ["\\bhold\\b"],
+      "required_template": {
+        "title": "Machine Preacher Curl Isometric Hold",
+        "expected_type": "duration",
+        "equipment_category": "machine",
+        "muscle_group": "biceps",
+        "other_muscles": []
+      }
+    },
+    {
+      "id": "machine-preacher-curl-single-arm-eccentric",
+      "source_template_names": [
+        "Preacher Curl Machine",
+        "Machine Preacher Curl",
+        "Preacher Curl (Machine)"
+      ],
+      "item_patterns": ["\\b(?:sa|single[- ]?arm)\\b", "\\beccentric\\b"],
+      "required_template": {
+        "title": "Single Arm Preacher Curl Machine (Eccentric)",
+        "expected_type": "weight_reps",
+        "equipment_category": "machine",
+        "muscle_group": "biceps",
         "other_muscles": []
       }
     }

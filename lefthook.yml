@@ -1,0 +1,9 @@
+pre-commit:
+  parallel: true
+  commands:
+    biome:
+      glob: "*.{cjs,css,cts,gql,graphql,html,js,json,jsonc,jsx,mjs,mts,scss,ts,tsx}"
+      run: test ! -f biome.json && test ! -f biome.jsonc || npx --no-install @biomejs/biome check --no-errors-on-unmatched {staged_files}
+    markdown:
+      glob: "*.md"
+      run: npx markdownlint-cli2 {staged_files}

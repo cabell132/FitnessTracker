@@ -1,0 +1,1235 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FitnessTracker equipment inventory, version 2",
+  "description": "Editable inventory and draft load profiles. Cross-record references and evidence applicability require semantic validation before calculator use.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "const": "./equipment.schema.json"
+    },
+    "format_version": {
+      "const": 2
+    },
+    "updated_on": {
+      "type": "string",
+      "format": "date"
+    },
+    "purpose": {
+      "type": "string",
+      "minLength": 1
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "equipment": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/equipment"
+      }
+    },
+    "load_profiles": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/profile"
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/evidence"
+      }
+    }
+  },
+  "required": [
+    "$schema",
+    "format_version",
+    "updated_on",
+    "purpose",
+    "notes",
+    "equipment",
+    "load_profiles",
+    "evidence"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "quantity": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0
+        },
+        "unit": {
+          "enum": ["kg", "lb", "mm", "degree", "ratio", "count"]
+        }
+      },
+      "required": ["value", "unit"],
+      "additionalProperties": false
+    },
+    "evidence": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "reference": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": ["id", "reference", "source_status", "note"],
+      "additionalProperties": false
+    },
+    "assertion": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "property": {
+          "type": "string",
+          "minLength": 1
+        },
+        "value": {
+          "type": ["number", "boolean", "string", "array", "null"],
+          "items": {
+            "type": "string"
+          }
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "enum": ["kg", "lb", "mm", "degree", "ratio", "count"]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reported_equivalents": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/quantity"
+          }
+        },
+        "basis": {
+          "type": "string",
+          "minLength": 1
+        },
+        "conditions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "variant": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "enum": [
+            "installed_applicability_unconfirmed",
+            "athlete_supplied_specification",
+            "confirmed"
+          ]
+        },
+        "evidence_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "id",
+        "property",
+        "value",
+        "unit",
+        "reported_equivalents",
+        "basis",
+        "conditions",
+        "variant",
+        "status",
+        "evidence_ids"
+      ],
+      "additionalProperties": false
+    },
+    "availability": {
+      "type": "object",
+      "properties": {
+        "options_complete": {
+          "type": "boolean"
+        },
+        "quantity_policy": {
+          "enum": [
+            "unknown",
+            "sufficient_for_load_recommendations",
+            "from_plate_inventory"
+          ]
+        },
+        "quantity_per_option": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "evidence_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "uniqueItems": true
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "options_complete",
+        "quantity_policy",
+        "quantity_per_option",
+        "evidence_ids"
+      ],
+      "additionalProperties": false
+    },
+    "option": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "label": {
+          "$ref": "#/$defs/quantity"
+        },
+        "basis": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "enum": ["confirmed", "candidate"]
+        },
+        "evidence_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": ["id", "label", "basis", "status", "evidence_ids"],
+      "additionalProperties": false
+    },
+    "resourceInventory": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "fixed_weight"
+        },
+        "basis": {
+          "const": "per_plate"
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/option"
+          }
+        },
+        "availability": {
+          "$ref": "#/$defs/availability"
+        }
+      },
+      "required": ["kind", "basis", "options", "availability"],
+      "additionalProperties": false
+    },
+    "equipment": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "category": {
+          "enum": [
+            "multi_station",
+            "cable",
+            "dumbbell",
+            "machine",
+            "plate_loaded",
+            "slam_ball",
+            "resistance_band",
+            "sled",
+            "weight_plate"
+          ]
+        },
+        "kind": {
+          "enum": ["container", "setup", "collection", "resource"]
+        },
+        "parent_equipment_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "manufacturer": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "model_family": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "model_variant": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "model_revision": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "series": {
+          "type": "string"
+        },
+        "product_url": {
+          "type": "string"
+        },
+        "identity_status": {
+          "type": "string"
+        },
+        "exercise": {
+          "type": "string"
+        },
+        "machine_kind": {
+          "type": "string"
+        },
+        "manufacturer_name": {
+          "type": "string"
+        },
+        "column_model": {
+          "type": "string"
+        },
+        "individual_column_identifiers": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "research_note": {
+          "type": "string"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "to_confirm": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "athlete_feedback": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "recorded_on": {
+                "type": "string"
+              },
+              "observation": {
+                "type": "string"
+              }
+            },
+            "required": ["recorded_on", "observation"],
+            "additionalProperties": false
+          }
+        },
+        "specifications": {
+          "type": "object",
+          "properties": {
+            "installed": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/assertion"
+              }
+            },
+            "published": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/assertion"
+              }
+            },
+            "unknown": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": ["installed", "published", "unknown"],
+          "additionalProperties": false
+        },
+        "inventory": {
+          "$ref": "#/$defs/resourceInventory"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "category",
+        "kind",
+        "parent_equipment_id",
+        "specifications"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "resource"
+              }
+            }
+          },
+          "then": {
+            "required": ["inventory"]
+          },
+          "else": {
+            "not": {
+              "required": ["inventory"]
+            }
+          }
+        }
+      ]
+    },
+    "selectionBound": {
+      "type": "object",
+      "properties": {
+        "quantity": {
+          "$ref": "#/$defs/quantity"
+        },
+        "status": {
+          "enum": ["confirmed", "candidate"]
+        },
+        "evidence_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": ["quantity", "status", "evidence_ids"],
+      "additionalProperties": false
+    },
+    "incrementEvidence": {
+      "type": "object",
+      "properties": {
+        "quantity": {
+          "$ref": "#/$defs/quantity"
+        },
+        "status": {
+          "enum": ["confirmed_partial_sequence", "athlete_reported", "candidate"]
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": ["quantity", "status", "scope", "evidence_ids"],
+      "additionalProperties": false
+    },
+    "fixedRules": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "fixed_weight"
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/option"
+          }
+        },
+        "selection_basis": {
+          "enum": ["per_dumbbell", "per_ball"]
+        },
+        "source_collections": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "minimum": {
+                "type": "number",
+                "minimum": 0
+              },
+              "maximum": {
+                "type": "number",
+                "minimum": 0
+              },
+              "increment": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            },
+            "required": ["minimum", "maximum", "increment"],
+            "additionalProperties": false
+          }
+        },
+        "combination": {
+          "const": "sorted_union"
+        }
+      },
+      "required": ["kind", "options", "selection_basis"],
+      "additionalProperties": false
+    },
+    "selectorRules": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "selectorized"
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/option"
+          }
+        },
+        "minimum_selection": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/selectionBound"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "maximum_selection": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/selectionBound"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "increment_evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/incrementEvidence"
+          }
+        },
+        "installed_add_ons": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/option"
+          }
+        },
+        "add_ons_complete": {
+          "type": "boolean"
+        },
+        "label_basis": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "options",
+        "minimum_selection",
+        "maximum_selection",
+        "increment_evidence",
+        "installed_add_ons",
+        "add_ons_complete"
+      ],
+      "additionalProperties": false
+    },
+    "plateRules": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "plate_loaded"
+        },
+        "plate_inventory_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "loading_arrangement": {
+          "anyOf": [
+            {
+              "enum": ["single_post", "equal_per_side", "independent_sides"]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "base_quantity_reference": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "base_applicability_status": {
+          "enum": ["confirmed", "unconfirmed"]
+        },
+        "confirmed_limits": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "plate_inventory_id",
+        "loading_arrangement",
+        "base_quantity_reference",
+        "base_applicability_status",
+        "confirmed_limits"
+      ],
+      "additionalProperties": false
+    },
+    "band": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "colour": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dimensions": {
+          "type": "object",
+          "properties": {
+            "length": {
+              "$ref": "#/$defs/quantity"
+            },
+            "width": {
+              "$ref": "#/$defs/quantity"
+            }
+          },
+          "required": ["length", "width"],
+          "additionalProperties": false
+        },
+        "resistance_range": {
+          "type": "object",
+          "properties": {
+            "minimum": {
+              "$ref": "#/$defs/quantity"
+            },
+            "maximum": {
+              "$ref": "#/$defs/quantity"
+            },
+            "basis": {
+              "type": "string",
+              "minLength": 1
+            },
+            "conditions": {
+              "type": "object",
+              "properties": {
+                "extension_reference": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": ["extension_reference"],
+              "additionalProperties": false
+            },
+            "evidence_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]*$"
+              },
+              "uniqueItems": true
+            }
+          },
+          "required": ["minimum", "maximum", "basis", "conditions", "evidence_ids"],
+          "additionalProperties": false
+        },
+        "quantity": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "availability_status": {
+          "const": "confirmed"
+        }
+      },
+      "required": [
+        "id",
+        "colour",
+        "dimensions",
+        "resistance_range",
+        "quantity",
+        "availability_status"
+      ],
+      "additionalProperties": false
+    },
+    "elasticRules": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "elastic"
+        },
+        "variants": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/band"
+          }
+        },
+        "force_extension_curve": {
+          "type": "null"
+        }
+      },
+      "required": ["kind", "variants", "force_extension_curve"],
+      "additionalProperties": false
+    },
+    "candidateMapping": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "candidate_setup_and_label_mapping"
+        },
+        "rounding_hypothesis": {
+          "type": "string",
+          "minLength": 1
+        },
+        "examples": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "candidate_label_lb": {
+                "type": "number",
+                "minimum": 0
+              },
+              "recorded_kg": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "required": ["candidate_label_lb", "recorded_kg"],
+            "additionalProperties": false
+          }
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "candidate_nickname": {
+          "type": "string"
+        }
+      },
+      "required": ["status", "rounding_hypothesis", "examples", "source"],
+      "additionalProperties": false
+    },
+    "recording": {
+      "type": "object",
+      "properties": {
+        "unit": {
+          "const": "kg"
+        },
+        "basis": {
+          "anyOf": [
+            {
+              "enum": ["per_implement", "per_cable", "combined"]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "includes_equipment_base": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "load_meaning": {
+          "enum": ["resistance", "assistance", "exercise_dependent"]
+        },
+        "mapping_status": {
+          "enum": ["confirmed", "unconfirmed"]
+        },
+        "mapping": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "base_plus_added_mass"
+                },
+                "base_quantity_reference": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]*$"
+                }
+              },
+              "required": ["kind", "base_quantity_reference"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "lb_to_kg"
+                },
+                "rounding_increment_kg": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
+              },
+              "required": ["kind", "rounding_increment_kg"],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "candidate_mappings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/candidateMapping"
+          }
+        },
+        "historical_uncertainties": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string"
+              },
+              "possible_assumed_base_mass": {
+                "$ref": "#/$defs/quantity"
+              },
+              "affected_sessions": {
+                "anyOf": [
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "note": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "status",
+              "possible_assumed_base_mass",
+              "affected_sessions",
+              "note"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "note": {
+          "type": "string"
+        },
+        "evidence_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "unit",
+        "basis",
+        "includes_equipment_base",
+        "load_meaning",
+        "mapping_status",
+        "mapping",
+        "evidence_ids"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "mapping_status": {
+                "const": "confirmed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "mapping": {
+                "type": "object"
+              },
+              "basis": {
+                "type": "string"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "mapping": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "profile": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "equipment_setup_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "supersedes_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "loading_kind": {
+          "enum": ["fixed_weight", "selectorized", "plate_loaded", "elastic"]
+        },
+        "configuration": {
+          "type": "object",
+          "properties": {
+            "components": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "role": {
+                    "enum": ["added_plates", "attachment", "assistance_band"]
+                  },
+                  "equipment_id": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]*$"
+                  }
+                },
+                "required": ["role", "equipment_id"],
+                "additionalProperties": false
+              }
+            },
+            "execution": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "available_columns": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "used_columns": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "individual_column_identifiers": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "available_columns",
+                    "used_columns",
+                    "individual_column_identifiers"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": ["components", "execution"],
+          "additionalProperties": false
+        },
+        "recording": {
+          "$ref": "#/$defs/recording"
+        },
+        "selection_rules": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/fixedRules"
+            },
+            {
+              "$ref": "#/$defs/selectorRules"
+            },
+            {
+              "$ref": "#/$defs/plateRules"
+            },
+            {
+              "$ref": "#/$defs/elasticRules"
+            }
+          ]
+        },
+        "availability": {
+          "$ref": "#/$defs/availability"
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "equipment_setup_id",
+        "version",
+        "supersedes_id",
+        "loading_kind",
+        "configuration",
+        "recording",
+        "selection_rules",
+        "availability",
+        "notes"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "loading_kind": {
+                "const": "fixed_weight"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "selection_rules": {
+                "properties": {
+                  "kind": {
+                    "const": "fixed_weight"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "loading_kind": {
+                "const": "selectorized"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "selection_rules": {
+                "properties": {
+                  "kind": {
+                    "const": "selectorized"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "loading_kind": {
+                "const": "plate_loaded"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "selection_rules": {
+                "properties": {
+                  "kind": {
+                    "const": "plate_loaded"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "loading_kind": {
+                "const": "elastic"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "selection_rules": {
+                "properties": {
+                  "kind": {
+                    "const": "elastic"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -12,7 +12,7 @@ from fitness_tracker.apis.true_coach.exceptions import TrueCoachAPIError
 from fitness_tracker.apis.true_coach.types import PutWorkoutItemRequest
 from fitness_tracker.apis.hevy_app.web.models import WebWorkout
 from fitness_tracker.sync.concept2_tracker.review import apply_concept2_measurements
-from fitness_tracker.sync.concept2_tracker.attachments import pace_attachments
+from fitness_tracker.sync_review.cardio_graphs._sources import reviewed_recordings
 from fitness_tracker.database import Store
 from fitness_tracker.database.models.hevy_app import HevyAppWorkout
 from fitness_tracker.database.models.tracker import Workout as TrackerWorkout
@@ -175,10 +175,8 @@ class HevyToTrueCoachResultReviewService:
         directory = review_bundle_dir(
             self._output_root, "hevy-to-truecoach-results", plan["workout"]["hevy_workout_id"]
         )
-        plan["cardio_graphs"] = self._cardio_graphs.build(plan, directory)
-        pace = pace_attachments(session, plan, directory)
-        for key in ("graphs", "skipped"):
-            plan["cardio_graphs"][key].extend(pace[key])
+        recordings = reviewed_recordings(session, plan)
+        plan["cardio_graphs"] = self._cardio_graphs.build_recordings(recordings, directory)
 
     def write_apply_request(
         self,
@@ -202,6 +200,7 @@ class HevyToTrueCoachResultReviewService:
         request = self._decision_builder.build_true_coach_update_request(plan, decisions)
         if "cardio_graphs" in plan:
             request["cardio_graphs"] = _graph_operations(plan, decisions, request)
+            request["graph_replacements"] = _graph_replacements(plan, request["cardio_graphs"])
         report = self._decision_builder.apply_report(plan, decisions, request)
         request.update(report)
         request_path = bundle.directory / "truecoach-update-request.json"
@@ -335,7 +334,48 @@ def _apply_update_operations(
         for hevy_item_id in hevy_item_ids:
             if hevy_item_id not in unresolved_hevy_item_ids:
                 unresolved_hevy_item_ids.append(hevy_item_id)
+    _retire_obsolete_graphs(workout_item_writer, result)
     return updated_item_ids, unresolved_hevy_item_ids
+
+
+def _retire_obsolete_graphs(
+    writer: TrueCoachWorkoutItemWriter, result: HevyToTrueCoachResultApplyResult
+) -> None:
+    graphs = result.request.get("cardio_graphs", [])
+    for replacement in result.request.get("graph_replacements", []):
+        target = replacement["true_coach_workout_item_id"]
+        applied = [g for g in graphs if g["true_coach_workout_item_id"] == target]
+        ids = {g.get("applied_true_coach_workout_item_id") for g in applied}
+        if len(ids) == 1 and None not in ids:
+            writer.retain_graphs(
+                applied[0]["applied_true_coach_workout_item_id"], replacement["files"]
+            )
+            replacement["applied"] = True
+            write_json_artifact(result.request_path, result.request)
+
+
+def _graph_replacements(plan: dict[str, Any], graphs: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    skipped = {
+        source
+        for item in plan["cardio_graphs"]["skipped"]
+        for source in item.get("source_hevy_workout_item_ids", [item["hevy_workout_item_id"]])
+    }
+    targets = {
+        g["true_coach_workout_item_id"] for g in graphs if g.get("kind") == "concept2_comparison"
+    }
+    replacements = []
+    for target in sorted(targets):
+        selected = [g for g in graphs if g["true_coach_workout_item_id"] == target]
+        sources = {
+            source
+            for g in selected
+            for source in g.get("source_hevy_workout_item_ids", [g["hevy_workout_item_id"]])
+        }
+        if not sources & skipped:
+            replacements.append(
+                {"true_coach_workout_item_id": target, "files": [g["file"] for g in selected]}
+            )
+    return replacements
 
 
 def _graph_operations(
@@ -346,6 +386,12 @@ def _graph_operations(
     mappings = _DECISION_BUILDER.hevy_item_ids_by_target_id(plan, decisions)
     applied_targets = {u["body"]["workout_item"]["id"] for u in request["update_workout_items"]}
     omitted = {i["hevy_workout_item_id"] for i in decisions["items"] if i.get("action") == "omit"}
+    included = {
+        source
+        for target, sources in mappings.items()
+        if target in applied_targets
+        for source in sources
+    } - omitted
     return [
         {**graph, "true_coach_workout_item_id": target}
         for graph in plan["cardio_graphs"]["graphs"]
@@ -353,6 +399,7 @@ def _graph_operations(
         if target in applied_targets
         and graph["hevy_workout_item_id"] in sources
         and graph["hevy_workout_item_id"] not in omitted
+        and set(graph.get("source_hevy_workout_item_ids", [])).issubset(included)
     ]
 
 

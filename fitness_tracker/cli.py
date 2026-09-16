@@ -324,6 +324,11 @@ def _add_hevy_exercise_templates_parser(subparsers: Any) -> None:  # noqa: PLR09
     find.add_argument("--title", required=True)
     _add_json_output_argument(find)
 
+    delete = exercise_template_subparsers.add_parser("delete")
+    delete.add_argument("template_id")
+    delete.add_argument("--yes", action="store_true", required=True)
+    _add_json_output_argument(delete)
+
     fuzzy_find = exercise_template_subparsers.add_parser("fuzzy-find")
     fuzzy_find.add_argument("--title", required=True)
     fuzzy_find.add_argument("--limit", type=int, default=10)
@@ -340,6 +345,7 @@ def _hevy_exercise_template_command_handler(
         "ensure-from-plan": _ensure_hevy_templates_from_plan,
         "create": _create_hevy_template,
         "find": _find_hevy_templates,
+        "delete": _delete_hevy_template,
         "fuzzy-find": _fuzzy_find_hevy_templates,
     }
     return handlers.get(command)
@@ -728,6 +734,25 @@ def _find_hevy_templates(args: argparse.Namespace) -> int:
                 )
             )
         )
+    return 0
+
+
+def _delete_hevy_template(args: argparse.Namespace) -> int:
+    urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+    try:
+        _hevy_client_from_config().exercises.delete_custom_template(args.template_id)
+    except HevyAppAPIError as exc:
+        return _emit_error(args, str(exc))
+    if args.json:
+        return _emit_json_result(
+            {
+                "ok": True,
+                "action": "deleted",
+                "exercise_template_id": args.template_id,
+                "warnings": [],
+            }
+        )
+    _emit(f"Deleted Hevy custom exercise template: {args.template_id}")
     return 0
 
 

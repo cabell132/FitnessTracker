@@ -72,9 +72,12 @@ build = [
 
 [dependency-groups]
 dev = [
+    "deptry>=0.24.0",
+    "radon>=6.0.1",
+    "vulture>=2.11",
     "pytest>=8.0",
     "pytest-cov>=5.0",
-    "ruff>=0.6",
+    "ruff==0.15.4",  # Keep aligned with .pre-commit-config.yaml.
     "types-python-dateutil>=2.9.0",
     "ty>=0.0.1a8",
     "pydoclint>=0.6.0",
@@ -128,7 +131,7 @@ ignore = [
     "ANN401", "E501", "ISC001", "I001", "PGH003", "PERF203", "FBT001",
     "FBT002", "PLR2004", "S101", "RET504",
 ]
-unfixable = ["ERA001", "F841", "RUF100", "T201", "T203"]
+unfixable = ["ERA001", "F401", "F841", "RUF100", "T201", "T203"]
 external = ["DOC"]
 
 [tool.ruff.lint.flake8-tidy-imports]
@@ -187,6 +190,15 @@ cmd = "pydoclint fitness_tracker"
 
 [tool.poe.tasks.test]
 cmd = "pytest --cov --maxfail=1 --disable-warnings"
+help = "Run unit and integration tests with combined coverage"
+
+[tool.poe.tasks.test-unit]
+cmd = "pytest tests/unit --disable-warnings"
+help = "Run isolated tests without coverage overhead"
+
+[tool.poe.tasks.test-integration]
+cmd = "pytest tests/integration --disable-warnings"
+help = "Run database, filesystem, CLI, and rendering tests"
 
 [tool.poe.tasks.format-check]
 cmd = "ruff format --check fitness_tracker tests"
@@ -195,7 +207,7 @@ cmd = "ruff format --check fitness_tracker tests"
 cmd = "pip-audit"
 
 [tool.poe.tasks.check]
-sequence = ["format", "lint", "typecheck", "doclint", "test"]
+sequence = ["format-check", "lint", "typecheck", "doclint", "test"]
 help = "Run all quality checks"
 
 [tool.semantic_release]
@@ -271,3 +283,38 @@ env = "GH_TOKEN"
 [tool.semantic_release.publish]
 dist_glob_patterns = ["dist/*"]
 upload_to_vcs_release = true
+
+[tool.poe.tasks.health-deps]
+cmd = "deptry . --ignore-notebooks --extend-exclude vendor --extend-exclude build --extend-exclude dist"
+help = "Find dependency drift such as unused, missing, or misplaced dependencies"
+
+[tool.poe.tasks.health-complexity]
+cmd = "radon cc . --min C --show-complexity --average --exclude '*/.venv/*,*/venv/*,*/build/*,*/dist/*,*/vendor/*,*/tests/*'"
+help = "Report high-complexity Python blocks"
+
+[tool.poe.tasks.health-maintainability]
+cmd = "radon mi . --min B --show --sort --exclude '*/.venv/*,*/venv/*,*/build/*,*/dist/*,*/vendor/*,*/tests/*'"
+help = "Report lower-maintainability Python files"
+
+[tool.poe.tasks.health-dead-code]
+cmd = "vulture . --min-confidence 80 --exclude '.venv,venv,build,dist,vendor,tests'"
+help = "Report likely dead Python code"
+
+[tool.poe.tasks.test-coverage]
+shell = "mkdir -p reports && coverage run -m pytest tests --maxfail=1 --disable-warnings && coverage json -o reports/coverage.json"
+help = "Run tests and write Coverage.py JSON for health metrics"
+
+[tool.poe.tasks.health-graph]
+cmd = "python -m scripts.python_quality --base origin/main --coverage reports/coverage.json --fail-on-findings"
+help = "Report fan-in/fan-out, churn hotspots, and CRAP-style Python risk"
+
+[tool.poe.tasks.quality-audit]
+sequence = [
+  "test-coverage",
+  "health-graph",
+  "health-deps",
+  "health-complexity",
+  "health-maintainability",
+  "health-dead-code",
+]
+help = "Run Python code-health checks for dependency drift, complexity, maintainability, and dead code"

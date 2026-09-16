@@ -164,7 +164,12 @@ class HevyAppWorkouts:
             raise ValueError(msg)
         endpoint = f"/workout/{segment(workout_id)}"
         before = self._web_session.make_request(method="GET", endpoint=endpoint)
-        if WebWorkout.model_validate(before) != expected or expected.id != workout_id:
+        # The raw session adds request_url; the rich reader removes that transport field.
+        if (
+            WebWorkout.model_validate(before).model_dump(exclude={"request_url"})
+            != expected.model_dump(exclude={"request_url"})
+            or expected.id != workout_id
+        ):
             msg = "Hevy changed since correction review; regenerate the plan"
             raise ValueError(msg)
         current = EditableWorkout.model_validate(before)

@@ -95,12 +95,30 @@ class TemplateOverrideRule:
 
 
 @dataclass(frozen=True)
+class PrescriptionModeTemplateRule:
+    """Template override whose target depends on parsed Coach set mode."""
+
+    source_template_names: tuple[str, ...]
+    unloaded_template: RequiredTemplateSpec
+    loaded_template: RequiredTemplateSpec
+
+
+@dataclass(frozen=True)
 class TemplateMatchContext:
     """Candidate item text used to match template override rules."""
 
     item: TrueCoachWorkoutItem
     selected_template: HevyAppExercise | None
     text: str
+
+
+@dataclass(frozen=True)
+class PrescriptionModeTemplateContext:
+    """Candidate item and parsed sets used for prescription-mode template selection."""
+
+    item: TrueCoachWorkoutItem
+    selected_template: HevyAppExercise | None
+    proposed_sets: list[PostRoutinesRequestSet]
 
 
 @dataclass(frozen=True)
@@ -160,6 +178,27 @@ class HistoricalLoad:
     weight_kg: float
 
 
+PRESCRIPTION_MODE_TEMPLATE_RULES = (
+    PrescriptionModeTemplateRule(
+        source_template_names=("Strict Dip",),
+        unloaded_template=RequiredTemplateSpec(
+            title="Triceps Dip",
+            expected_type="reps_only",
+            equipment_category="machine",
+            muscle_group="triceps",
+            other_muscles=("chest", "shoulders"),
+        ),
+        loaded_template=RequiredTemplateSpec(
+            title="Triceps Dip (Weighted)",
+            expected_type="bodyweight_weighted",
+            equipment_category="machine",
+            muscle_group="triceps",
+            other_muscles=("chest", "shoulders"),
+        ),
+    ),
+)
+
+
 class RoutinePrescriptionPlanner:
     """Plan one True Coach Workout Item as Hevy Routine review data."""
 
@@ -180,20 +219,35 @@ class RoutinePrescriptionPlanner:
             ReviewItem: Planned review data for the Workout Item.
         """
         template = self._selected_template(uow, item)
-        required_templates = self._required_templates(uow, item, template)
         parsed_circuit_block = parse_circuit_block_context(item)
         planned_blocks = self._planned_blocks(
             uow, item, template, superset_id, parsed_circuit_block
         )
         if planned_blocks:
+            required_templates = self._required_templates(uow, item, template)
             proposed_sets: list[PostRoutinesRequestSet] = []
             set_provenance: list[SetProvenance] = []
         else:
             proposed_sets = parse_prescribed_sets(item.info or "")
+            template, mode_template_requirements = _select_prescription_mode_template(
+                uow,
+                PrescriptionModeTemplateContext(
+                    item=item,
+                    selected_template=template,
+                    proposed_sets=proposed_sets,
+                ),
+            )
+            required_templates = [
+                *mode_template_requirements,
+                *self._required_templates(uow, item, template),
+            ]
+            template = _required_template_override_or_fallback(
+                uow,
+                fallback_template=template,
+                required_templates=required_templates,
+            )
             proposed_sets, set_provenance = _enrich_sets_from_history(uow, template, proposed_sets)
-        warnings: list[str] = []
-        if template is None:
-            warnings.append(NO_LINKED_TEMPLATE_WARNING)
+        warnings = [NO_LINKED_TEMPLATE_WARNING] if template is None else []
         if item.info and not proposed_sets and not planned_blocks:
             warnings.append(NO_DETERMINISTIC_SET_PARSER_WARNING)
         if _has_missing_history_load(template, proposed_sets) or any(
@@ -433,12 +487,20 @@ class RoutinePrescriptionPlanner:
         context: TemplateMatchContext,
     ) -> list[RequiredHevyTemplate]:
         rules = _load_template_override_rules(DEFAULT_TEMPLATE_OVERRIDE_RULES_PATH)
-        matched_specs = [
-            rule.required_template for rule in rules if _rule_matches_text(rule, context)
+        matched_rules = [rule for rule in rules if _rule_matches_text(rule, context)]
+        if not matched_rules:
+            return []
+        greatest_pattern_count = max(len(rule.item_patterns) for rule in matched_rules)
+        most_specific_rules = [
+            rule for rule in matched_rules if len(rule.item_patterns) == greatest_pattern_count
         ]
         return [
-            _resolve_required_template(uow, spec, source_workout_item_id=context.item.id)
-            for spec in matched_specs
+            _resolve_required_template(
+                uow,
+                rule.required_template,
+                source_workout_item_id=context.item.id,
+            )
+            for rule in most_specific_rules
         ]
 
 
@@ -535,6 +597,48 @@ def _rule_matches_text(rule: TemplateOverrideRule, context: TemplateMatchContext
         return False
     item_text = f"{item.name} {context.text} {item.comment or ''}"
     return all(pattern.search(item_text) for pattern in rule.item_patterns)
+
+
+def _select_prescription_mode_template(
+    uow: Tx,
+    context: PrescriptionModeTemplateContext,
+) -> tuple[HevyAppExercise | None, list[RequiredHevyTemplate]]:
+    rule = _prescription_mode_template_rule_for(context.item, context.selected_template)
+    if rule is None:
+        return context.selected_template, []
+
+    required_template = _resolve_required_template(
+        uow,
+        rule.loaded_template
+        if _has_explicit_load(context.proposed_sets)
+        else rule.unloaded_template,
+        source_workout_item_id=context.item.id,
+    )
+    if required_template.status != "existing" or len(required_template.matching_template_ids) != 1:
+        return context.selected_template, [required_template]
+
+    template = uow.session.get(HevyAppExercise, id=required_template.matching_template_ids[0])
+    if isinstance(template, HevyAppExercise):
+        return template, []
+    return context.selected_template, [required_template]
+
+
+def _prescription_mode_template_rule_for(
+    item: TrueCoachWorkoutItem,
+    selected_template: HevyAppExercise | None,
+) -> PrescriptionModeTemplateRule | None:
+    candidate_names = {item.name.casefold()}
+    if selected_template is not None:
+        candidate_names.add(selected_template.name.casefold())
+    for rule in PRESCRIPTION_MODE_TEMPLATE_RULES:
+        source_names = {name.casefold() for name in rule.source_template_names}
+        if not candidate_names.isdisjoint(source_names):
+            return rule
+    return None
+
+
+def _has_explicit_load(proposed_sets: list[PostRoutinesRequestSet]) -> bool:
+    return any((set_.weight_kg or 0) > 0 for set_ in proposed_sets)
 
 
 def _resolve_required_template(
@@ -788,7 +892,12 @@ def _enrich_sets_from_history(
 
 
 def _is_weight_capable(template: HevyAppExercise) -> bool:
-    return template.type in {"weight_reps", "weight_duration", "short_distance_weight"}
+    return template.type in {
+        "bodyweight_weighted",
+        "weight_reps",
+        "weight_duration",
+        "short_distance_weight",
+    }
 
 
 def _has_missing_history_load(

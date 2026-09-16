@@ -96,7 +96,7 @@ def _completion_suffix(
 ) -> str:
     plan, line = context
     suffix = line.partition(" — ")[2]
-    if target.completion_source == "concept2" and target.completed_at is not None:
+    if target.completion_source in {"concept2", "hevy"} and target.completed_at is not None:
         completed = (
             target.completed_at.replace(tzinfo=UTC)
             if target.completed_at.tzinfo is None
@@ -104,11 +104,11 @@ def _completion_suffix(
         )
         measured["hevy_completed_at"] = measured.get("completed_at")
         measured["completed_at"] = completed.isoformat()
-        measured["completion_source"] = "concept2"
+        measured["completion_source"] = target.completion_source
         if plan["workout"].get("start_time") is not None:
             elapsed = int(completed.timestamp() - plan["workout"]["start_time"])
             if elapsed < 0 or completed.timestamp() > plan["workout"]["end_time"]:
-                msg = "Concept2 completion lies outside Workout"
+                msg = "Reconciled completion lies outside Workout"
                 raise Concept2ReviewRequiredError(msg)
             suffix = f"@{elapsed // 60}:{elapsed % 60:02d}"
             if measured.get("rpe") is not None:

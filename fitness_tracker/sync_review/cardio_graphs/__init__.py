@@ -15,6 +15,12 @@ from fitness_tracker.sync_review.cardio_graphs._health import (
     DropboxHealthExports as DropboxHealthExports,
 )
 from fitness_tracker.sync_review.cardio_graphs._plot import render_graph
+from fitness_tracker.sync_review.cardio_graphs._charts import render_comparison, render_superset
+from fitness_tracker.sync_review.cardio_graphs._recordings import (
+    RecordedEffort,
+    RecordingReview,
+    Superset,
+)
 
 
 @dataclass
@@ -61,6 +67,68 @@ class CardioGraphBuilder:
                 except ValueError as exc:
                     skipped.append({**identity, "reason": str(exc)})
         return {"graphs": graphs, "skipped": skipped}
+
+    def build_recordings(self, review: RecordingReview, directory: Path) -> dict[str, Any]:
+        """Build machine comparisons and full supersets, suppressing per-Set HR charts.
+
+        Args:
+            review (RecordingReview): Linked recordings and complete performed plan.
+            directory (Path): Content-addressed artifact directory.
+
+        Returns:
+            dict[str, Any]: Graphs and explicit omissions for the result review.
+        """
+        items = review.plan["items"]
+        unlinked = [i for i in items if i["hevy_workout_item_id"] not in review.linked_item_ids]
+        result = self.build({**review.plan, "items": unlinked}, directory)
+        result["skipped"].extend(review.skipped)
+        for item in items:
+            if item["hevy_workout_item_id"] in review.linked_item_ids:
+                _comparison(result, (item, review.efforts), directory)
+        context = _BuildContext(review.plan["workout"], directory)
+        groups = {
+            i["superset_id"]
+            for i in items
+            if i.get("superset_id") is not None
+            and i["hevy_workout_item_id"] in review.linked_item_ids
+        }
+        for group_id in sorted(groups):
+            members = [i for i in items if i.get("superset_id") == group_id]
+            if len(members) > 1:
+                self._superset(result, (members, review.efforts), context)
+        return result
+
+    def _superset(
+        self,
+        result: dict[str, Any],
+        evidence: tuple[list[dict[str, Any]], list[RecordedEffort]],
+        context: _BuildContext,
+    ) -> None:
+        members, recordings = evidence
+        identity = _identity(members, "concept2_superset")
+        try:
+            group = Superset(_complete_efforts(members, recordings))
+            samples = None
+            try:
+                samples = self._samples(group.start, group.end, context.days)
+            except ValueError as error:
+                result["skipped"].append({**identity, "reason": str(error)})
+            content = render_superset(group, samples)
+            graph = _save_graph(content, identity, context.directory)
+            graph.update(
+                start=group.start.isoformat(),
+                end=group.end.isoformat(),
+                work_seconds=sum(e.seconds for e in group.efforts),
+                rest_seconds=sum((b - a).total_seconds() for a, b in group.gaps),
+            )
+            if samples is not None:
+                graph["active_heart_rate"] = group.heart_rate_stats(samples)
+                samples.to_csv(
+                    context.directory / graph["file"].replace(".png", ".csv"), index_label="time"
+                )
+            result["graphs"].append(graph)
+        except ValueError as error:
+            result["skipped"].append({**identity, "reason": str(error)})
 
     def _samples(
         self, start: pd.Timestamp, end: pd.Timestamp, days: dict[date, pd.DataFrame]
@@ -127,3 +195,54 @@ def _interval(workout: dict[str, Any], effort: dict[str, Any]) -> tuple[pd.Times
         msg = "Estimated cardio interval is outside the Workout; graph omitted"
         raise ValueError(msg)
     return start.tz_convert("UTC"), end.tz_convert("UTC")
+
+
+def _identity(items: list[dict[str, Any]], kind: str) -> dict[str, Any]:
+    first = items[0]
+    return {
+        "hevy_workout_item_id": first["hevy_workout_item_id"],
+        "set_index": 0,
+        "source_hevy_workout_item_ids": [i["hevy_workout_item_id"] for i in items],
+        "kind": kind,
+        "title": "Full superset"
+        if kind == "concept2_superset"
+        else f"{first['name']} — Set comparison",
+    }
+
+
+def _complete_efforts(
+    items: list[dict[str, Any]], recordings: list[RecordedEffort]
+) -> list[RecordedEffort]:
+    expected = {(i["hevy_workout_item_id"], s["index"]) for i in items for s in i["sets"]}
+    selected = [e for e in recordings if (e.item_id, e.index) in expected]
+    if (
+        not expected
+        or len(selected) != len(expected)
+        or {(e.item_id, e.index) for e in selected} != expected
+    ):
+        msg = "Not every performed Set has supported Concept2 samples; complete chart omitted"
+        raise ValueError(msg)
+    return sorted(selected, key=lambda effort: effort.index)
+
+
+def _comparison(
+    result: dict[str, Any], evidence: tuple[dict[str, Any], list[RecordedEffort]], directory: Path
+) -> None:
+    item, recordings = evidence
+    identity = _identity([item], "concept2_comparison")
+    try:
+        efforts = _complete_efforts([item], recordings)
+        graph = _save_graph(render_comparison(efforts), identity, directory)
+        graph["concept2_result_ids"] = [e.document.result.id for e in efforts]
+        result["graphs"].append(graph)
+    except ValueError as error:
+        result["skipped"].append({**identity, "reason": str(error)})
+
+
+def _save_graph(content: bytes, identity: dict[str, Any], directory: Path) -> dict[str, Any]:
+    digest = sha256(content).hexdigest()
+    kind = identity["kind"].removeprefix("concept2_")
+    file = f"fitness-tracker-pace-{identity['hevy_workout_item_id']}-{kind}-{digest}.png"
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory / file).write_bytes(content)
+    return {**identity, "file": file, "sha256": digest}

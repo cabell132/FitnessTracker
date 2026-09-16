@@ -61,6 +61,13 @@ class TrueCoachWorkouts:
             WorkoutResponse | None: Workout payload, or ``None`` when empty.
         """
         data = self.inspect_raw(workout_id)
+        if data and "workout" in data:
+            # The detail endpoint returns one workout without pagination metadata.
+            data = {
+                **data,
+                "workouts": [data["workout"]],
+                "meta": {"page": 1, "total_pages": 1, "per_page": 1, "total_count": 1},
+            }
         return parse_response(data, WorkoutResponse)
 
     def inspect_raw(self, workout_id: int) -> dict[str, Any] | None:
@@ -72,7 +79,7 @@ class TrueCoachWorkouts:
         Returns:
             dict[str, Any] | None: Parsed vendor JSON body when present.
         """
-        endpoint = f"{self.endpoint}/{workout_id}"
+        endpoint = f"workouts/{workout_id}"
         return self._session.make_request(method="GET", endpoint=endpoint)
 
     def inspect_workout_item(self, workout_item_id: int) -> WorkoutItem | None:

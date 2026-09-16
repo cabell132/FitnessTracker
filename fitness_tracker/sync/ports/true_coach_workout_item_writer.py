@@ -14,6 +14,15 @@ from fitness_tracker.apis.true_coach.types import WorkoutItem as TrueCoachWorkou
 class TrueCoachWorkoutItemWriter(Protocol):
     """Update workout items and mark workouts complete on True Coach."""
 
+    def retain_graphs(self, item_id: int, filenames: list[str]) -> None:
+        """Remove obsolete generated charts after replacement uploads succeed.
+
+        Args:
+            item_id (int): Reviewed True Coach target.
+            filenames (list[str]): Complete replacement graph filenames to retain.
+        """
+        ...
+
     def attach_graph(self, item_id: int, path: Path) -> dict[str, Any]:
         """Attach a generated graph to a reviewed target.
 

@@ -158,6 +158,10 @@ class HevyWebCredentialStore:
 
         Returns:
             HevyWebCredentials | None: Stored credentials, or None when not bootstrapped.
+
+        Raises:
+            ValueError: Credential file cannot be read or parsed.
+            TypeError: Credential document is not an object.
         """
         if not self.path.exists():
             return None
@@ -220,6 +224,10 @@ class HevyWebCredentialStore:
 
         Returns:
             HevyWebCredentials: Imported credentials.
+
+        Raises:
+            ValueError: Cookie payload is not valid JSON.
+            TypeError: Cookie payload is not an object.
         """
         payload = raw_payload.strip()
         if payload.startswith("auth2.0-token="):
@@ -281,6 +289,9 @@ class HevyWebAuth:
 
         Returns:
             str: Access token for the next web request.
+
+        Raises:
+            ValueError: No credentials or legacy token are configured.
         """
         credentials = self._store.load() if self._store is not None else None
         if credentials is None:
@@ -297,6 +308,8 @@ class HevyWebAuth:
     def refresh(self, *, force: bool = True) -> HevyWebCredentials:
         """Rotate and persist the current credential pair.
 
+        HevyAppAPIError from the refresh request propagates to the caller.
+
         Args:
             force (bool): Refresh even if another process has already renewed the token.
 
@@ -305,7 +318,6 @@ class HevyWebAuth:
 
         Raises:
             ValueError: When no rotating credentials have been imported.
-            HevyAppAPIError: When Hevy rejects the refresh request.
         """
         if self._store is None:
             message = "Hevy web refresh credentials have not been imported"

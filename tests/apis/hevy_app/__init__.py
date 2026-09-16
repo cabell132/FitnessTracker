@@ -1,1 +1,0 @@
-"""Hevy App API tests."""

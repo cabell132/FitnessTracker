@@ -78,8 +78,8 @@ on these directional responsibilities:
 For all agent-operated Hevy imports and Hevy-to-True-Coach Result sync, follow
 [Sync Hevy Workouts](sync-hevy-workouts.md), the definitive runbook. It owns
 checkpoint rules, database verification, Concept2 corrections, mapping decisions,
-result text, graphs, completion, and retries. The automatic service has remaining
-gaps listed there; its current cascade is not a substitute for that procedure.
+result text, graphs, completion, and retries. Use the unified `sync-hevy` command documented there for agent-operated result
+sync; the automatic service cascade is not a substitute for that procedure.
 
 ### Reconciliation on 12 September 2026
 

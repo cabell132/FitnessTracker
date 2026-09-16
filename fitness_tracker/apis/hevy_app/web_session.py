@@ -58,7 +58,7 @@ class HevyWebSession(APISession):
             dict[str, Any] | None: Normalized response body.
 
         Raises:
-            HevyAppAPIError: When the API error cannot be retried with rotating credentials.
+            HevyAppAPIError: Request fails without an eligible authentication retry.
         """
         self._set_auth_headers(self._auth.access_token())
         try:

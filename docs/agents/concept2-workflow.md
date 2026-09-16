@@ -125,20 +125,21 @@ reviews overlay authoritative Concept2 measurements after validating Hevy
 metadata, with explicit source IDs and original Hevy measurements in the plan.
 The unified `sync-hevy` workflow corrects remote Hevy measurements and each
 matched Set completion timestamp before True Coach updates. The result overlay
-uses canonical Concept2 timing and exact pace. See the definitive
+uses the earlier Hevy/Concept2 completion time and exact Concept2 pace. See the definitive
 [correction rules](sync-hevy-workouts.md#concept2-matching-and-corrections).
 
 Downgrade refuses populated Concept2 tables or fractional canonical durations.
 It must not silently delete source evidence or truncate performed times.
 
-The live database preflight found no Alembic version table. Do **not** run the
-entire historical upgrade chain or stamp an unverified baseline. The prepared
-`reports/concept2/migration.sql` applies only this migration inside a transaction,
-with a five-second lock timeout. Review and explicitly authorize live changes
-before applying it, then inspect the schema and import source records. Recheck
-the chosen Workout Item before adding canonical Sets: it may have changed
-since preview. Do not run the full `main.py` workflow as a deployment check,
-because that also mutates other platforms.
+The original preflight found no Alembic version table, so the September 10
+rollout used the narrow `reports/concept2/migration.sql` script. That rollout is
+complete. On 16 September the database was verified and brought under Alembic;
+use the [current database guidance](sync-hevy-workouts.md#database-readiness)
+for subsequent migrations. Do not replay the old manual migration.
+
+Recheck the chosen Workout Item before adding canonical Sets: it may have
+changed since preview. Do not run the full `main.py` workflow as a deployment
+check, because that also mutates other platforms.
 
 On 10 September 2026, Cameron authorized the live sequence below. The narrow
 migration was applied, Hevy workout `54da21bb-dc09-4b11-a86f-dcee0f2b47a6`
@@ -157,6 +158,13 @@ graph attachments, and failure handling. This document describes Concept2 tools
 and historical implementation evidence, not a competing sync procedure.
 
 ## Pace PNG generation
+
+The commands in this section generate **standalone review charts**. Automatic
+`sync-hevy` charts use the [runbook's cardio graph rules](sync-hevy-workouts.md#cardio-graphs-and-verification):
+one Set comparison per linked Workout Item and one combined pace/HR timeline
+per supported superset. Their renderer lives in
+`fitness_tracker/sync_review/cardio_graphs/`. Changing a standalone chart's
+style does not change automatic sync rendering.
 
 `fitness_tracker.sync.concept2_tracker.graphs.generate_pace_graph(documents, output)`
 turns recorded Concept2 efforts into one PNG with a shared-scale panel per effort.
@@ -218,10 +226,28 @@ uv run fitness-tracker concept2 graph \
   --heart-rate-start 2026-09-12T05:56:33.013000+00:00
 ```
 
-Select the matching cardio graph from a reviewed Result sync `plan.json` and
-use its `start` plus the CSV with the same stem as its `file`. Check the Hevy
-item and Concept2 effort match before invoking this command. The command does
-not infer that match from dates. Both heart-rate options may be omitted.
+For a linked BikeErg Set, select its reviewed item and Set from `plan.json`.
+Check that the Set's `measurement_source.result_id` matches the Concept2 result
+in the command's input. The command does not infer that match from dates.
+
+Automatic comparison charts do not have per-Set HR CSVs. When a superset timeline
+has HR coverage, its CSV has the same stem as its graph `file` and contains the
+**whole superset**, including other efforts and rest. To use it here:
+
+1. Find the `concept2_superset` graph whose `source_hevy_workout_item_ids`
+   includes the selected item, and open its matching CSV.
+2. Calculate the selected Set's start as its reviewed `completed_at` minus its
+   exact `duration_seconds`. Use this start for `--heart-rate-start`; the
+   superset graph's `start` is only suitable if it is also this Set's start.
+3. Write a separate CSV containing only rows whose `time` is between that Set's
+   start and finish, inclusive. Preserve the timezone-aware `time` and the
+   `min`, `max`, `mean` columns; leave the original superset CSV intact.
+4. Pass the selected-effort CSV to `--heart-rate-csv`. Do not pass the unfiltered
+   superset CSV or fill gaps in its samples.
+
+An existing per-Set HR export may be used directly after verifying that it
+matches the selected effort and interval. If no matching export is available,
+omit both heart-rate options to generate a pace/cadence review without HR.
 
 The orange HR trace is drawn on the pace panel's right axis. Its band shows
 minute minimum/maximum values. The displayed mean is the unweighted average of
@@ -239,6 +265,7 @@ existing PNG. Its public Python interface is `generate_bike_review` with
 Review the rendered PNG before attaching it to True Coach. For replacement,
 retain the existing generated attachment's slot prefix and append the new
 image's SHA-256; `TrueCoachAttachments.attach_graph` then replaces that slot
-while preserving other attachments and result text. The next ordinary cardio
-sync can regenerate that same slot, so this is a reviewed attachment operation,
-not a change to automatic Result sync rendering.
+while preserving other attachments and result text. A later automatic sync
+regenerates its comparison/superset layout and can remove standalone images
+using generated chart filenames during obsolete-chart cleanup. Publishing a
+standalone image does not change the automatic Result sync layout.

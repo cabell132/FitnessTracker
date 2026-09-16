@@ -33,34 +33,26 @@ sync request. Public/share IDs may differ from Hevy API UUIDs. The workflow
 fetches both fresh public data and rich website metadata. Authentication failures
 and missing responses are errors, never empty workout lists.
 
-The configured PostgreSQL database was brought under Alembic on 16 September
-2026 and is at revision `e16a20260916`. Normal schema maintenance now uses:
+## Database readiness
+
+The main PostgreSQL database is already managed by Alembic. The sync schema was
+applied and verified at revision `e16a20260916` on 16 September 2026; this is a
+completed setup step, not a blocker or a migration to repeat before each sync.
+
+If schema compatibility needs checking, run:
 
 ```bash
 varlock run -- uv run alembic current
-varlock run -- uv run alembic upgrade head
+varlock run -- uv run alembic heads
 varlock run -- uv run alembic check
 ```
 
-Before adoption, read-only inspection found no `alembic_version` table. A full
-managed-schema comparison and primary-key check verified the baseline; this
-established schema compatibility, not a historical record of migrations run.
-A schema-only PostgreSQL clone passed upgrade, rollback and repeat-upgrade
-checks before the live database was stamped at `d48a20260912` and upgraded in
-one transaction. Existing set counts were unchanged, and `alembic check` passed.
-
-Migration `e16a20260916` accepts already-present nullable Hevy native identity
-and completion columns only when their types match. It adds the missing sync
-progress table and canonical completion / original-distance evidence columns.
-Autogeneration preserves the explicitly unmanaged anatomy tables and Hevy web
-cache columns listed in `fitness_tracker/database/migration_scope.py`.
-
-Local audit artifacts are in `reports/schema-preflight/`: the original metadata
-snapshot `database-schema-20260916T172914Z.json`, schema-only backup
-`before-alembic-baseline-20260916.dump`, and rehearsal/live bootstrap reports.
-Do not repeat baseline stamping on other databases without inspecting their
-actual schema. Live schema changes require Cameron's authorization. Credentials
-must already be configured; never print secrets.
+If the database is behind the repository head, apply pending migrations with
+`varlock run -- uv run alembic upgrade head` once live schema changes are
+authorized, then repeat the checks. A normal workout-sync request does not
+require re-stamping the database or replaying old manual migration scripts.
+An unexpected schema difference needs investigation before continuing.
+Credentials must already be configured; never print secrets.
 
 ## Sequence and source authority
 
@@ -125,8 +117,13 @@ or explicitly choose `no_match`. Unknown keys, duplicate recording use, missing
 finish evidence and out-of-workout corrections are rejected.
 
 Confirmed matches retain exact distance and subsecond duration in the database.
-Correct **each matched Set's completion timestamp**, retaining original Hevy
-source evidence. Do not change Workout start/end. Native Hevy edits use its
+For **each matched Set's completion timestamp**, use the earlier of the Hevy
+completion and Concept2 finish, retaining original source evidence. If Hevy has
+no completion time, use Concept2. Concept2 finish timestamps may have only minute
+precision; preserve earlier Hevy seconds rather than moving the finish later.
+Use the selected finish consistently in the database, Hevy, True Coach elapsed
+annotations and heart-rate graph windows. Reject a selected finish whose effort
+would fall outside the Workout. Do not change Workout start/end. Native Hevy edits use its
 supported whole-second duration, round to nearest second, and retain exact
 measurements and source IDs in `Concept2Result:` notes. Preserve other native
 metadata, read back the saved payload, and refresh regenerated Set IDs.
@@ -208,29 +205,70 @@ Do not add redundant exercise names or heart-rate statistics to result text.
 
 ## Cardio graphs and verification
 
-Generate heart-rate graphs from Dropbox Health Auto Export data when available,
-and Concept2 pace graphs for matched recordings with supported stroke data.
-Continuous rowing/SkiErg and detailed continuous BikeErg are supported. Unsupported
-interval segmentation or missing samples produces an explicit omission.
-Missing graph data is nonblocking. Authentication/transport failures are errors.
+For linked continuous Concept2 recordings, generate **one comparison per Workout
+Item**, overlaying its Sets by distance (or elapsed time when recorded distance
+samples are absent). Use a 15-second moving median, exact duration/average pace
+summaries, BikeErg pace per km, and rowing/SkiErg pace per 500 m. Do not generate
+separate per-Set heart-rate charts for these linked items.
 
-Heart-rate intervals use validated Set finish and duration. Export timestamps
-use Europe/London and are compared in UTC, including midnight crossings. Charts
-show minute averages, min/max bands and timing caveats. Missing/invalid timing,
-insufficient samples or incomplete coverage produces an omission, not invented
-measurements.
+For each explicit Hevy superset with complete supported recordings, generate
+**one combined timeline**, attached to its first Workout Item. Show all efforts
+in execution order on one pace axis, label the mixed native pace units, shade
+estimated rest/transition gaps, and overlay heart rate on a right-hand bpm axis.
+Show maximum and mean heart rate excluding rest: maximum of minute peaks and
+mean of minute averages whose timestamps fall inside active intervals, including
+interval endpoints. Boundary minutes can include adjacent activity. Do not infer
+supersets from adjacency, bridge missing Sets, or infer rest from overlapping
+intervals. A combined graph is uploaded only when all its members are included
+in the reviewed result apply.
+
+For example, three rounds of BikeErg → SkiErg → RowErg contain nine efforts and
+produce four charts when recordings, timing and HR coverage are complete:
+
+| True Coach Workout Item | Attached charts |
+| --- | --- |
+| BikeErg (first superset item) | Three-Set BikeErg comparison; full superset pace/HR timeline |
+| SkiErg | Three-Set SkiErg comparison |
+| RowErg | Three-Set RowErg comparison |
+
+The combined chart appears once, alongside the first item's comparison. Each
+comparison overlays that machine's three Sets; no separate per-Set HR charts
+are attached for these linked items.
+
+Heart-rate evidence comes from Dropbox Health Auto Export. Export timestamps use
+Europe/London and are compared in UTC, including midnight crossings. Timing uses
+the selected canonical Set finish minus its exact duration. Charts retain the
+minute-precision timing caveat. Missing/incomplete HR coverage keeps the pace
+timeline with an explicit HR omission; authentication/transport failures remain
+errors. Unsupported interval segmentation or missing pace samples produces an
+explicit omission. Unlinked cardio retains the existing per-Set HR fallback.
+
+Graph generation is reusable through the normal `sync-hevy` review/apply flow;
+use `--review-only` to inspect local PNGs before publishing. The implementation
+lives in `fitness_tracker/sync_review/cardio_graphs/`: authoritative recording
+loading, validation, rendering and review artifacts. No workout IDs, dates,
+machine order or three-Set assumptions are hardcoded.
 
 A generated graph that fails upload is a retryable failure: keep saved results,
 withhold new Workout completion and retry the attachment. Preserve unrelated
 attachments. Generated names contain source identity and content hash. The
 attachment client verifies storage readiness, exact PNG bytes through the viewer
-URL, and the saved True Coach attachment before completion.
+URL, and the saved True Coach attachment before completion. After all replacements
+upload successfully, remove obsolete generated pace/HR attachments for fully
+reviewed targets, preserving unrelated files. Keep old charts if evidence is
+incomplete; never clear a target with an empty replacement list. Cleanup failure
+is retryable and withholds new Workout completion.
 
 After applying, the runner fetches results and completion states again, including
 untouched prescription items. HTTP success alone is insufficient. Inspect the
 JSON outcome and evidence, and report IDs, imported counts, Concept2 matches or
 fallback, Hevy corrections, results/completion, omissions, graphs and pending
 retries. Never describe a failed or review-required Workout as synchronized.
+
+Include a clickable True Coach review link in the user-facing completion report:
+`https://app.truecoach.co/client/workouts/{workout_id}/edit`. Substitute the
+verified **True Coach Workout ID**, not the Hevy UUID or a Workout Item ID.
+For example: [Review the True Coach workout](https://app.truecoach.co/client/workouts/617194986/edit).
 
 ## Code ownership
 
@@ -240,3 +278,23 @@ correspondence reconciliation and durable progress. `sync-hevy` and
 attachment clients remain the shared formatting and mutation primitives.
 `sync-review`/`sync-apply` are lower-level tools; they do not replace the full
 Concept2-before-True-Coach sequence above.
+
+## Database adoption record — 16 September 2026
+
+Before adoption, read-only inspection found no `alembic_version` table. A full
+managed-schema comparison and primary-key check verified the baseline; this
+established schema compatibility, not a historical record of migrations run.
+A schema-only PostgreSQL clone passed upgrade, rollback and repeat-upgrade
+checks before the live database was stamped at `d48a20260912` and upgraded in
+one transaction. Existing set counts were unchanged, and `alembic check` passed.
+
+Migration `e16a20260916` accepts already-present nullable Hevy native identity
+and completion columns only when their types match. It adds the missing sync
+progress table and canonical completion / original-distance evidence columns.
+Autogeneration preserves the explicitly unmanaged anatomy tables and Hevy web
+cache columns listed in `fitness_tracker/database/migration_scope.py`.
+
+Local audit artifacts are in `reports/schema-preflight/`: the original metadata
+snapshot `database-schema-20260916T172914Z.json`, schema-only backup
+`before-alembic-baseline-20260916.dump`, and rehearsal/live bootstrap reports.
+Do not stamp another database from this record; inspect its actual schema first.

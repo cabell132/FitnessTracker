@@ -167,7 +167,7 @@ def _persist_set(tx: Tx, item: WorkoutItem, evidence: tuple[HevySet, WebSet]) ->
         .filter_by(tracker_set_id=target.id, measurements_authoritative=True)
         .one_or_none()
     )
-    _verify_identity(row, target, metadata)
+    _verify_identity((row, target), metadata, authoritative)
     row.source_set_id, row.completed_at = metadata.id, metadata.completed_at
     for field in _FIELDS:
         if authoritative and field in {"distance_meters", "duration_seconds"}:
@@ -267,8 +267,11 @@ def _utc(value: datetime | None) -> datetime | None:
     return value.replace(tzinfo=UTC) if value and value.tzinfo is None else value
 
 
-def _verify_identity(row: HevyAppSets, target: Sets, metadata: WebSet) -> None:
-    if target.completion_source != "concept2" or row.source_set_id in (None, metadata.id):
+def _verify_identity(
+    rows: tuple[HevyAppSets, Sets], metadata: WebSet, authority: Concept2ResultSet | None
+) -> None:
+    row, target = rows
+    if authority is None or row.source_set_id in (None, metadata.id):
         return
     same_correction = (
         _utc(target.completed_at) == metadata.completed_at

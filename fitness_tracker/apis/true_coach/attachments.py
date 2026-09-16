@@ -61,6 +61,30 @@ class TrueCoachAttachments:
         self._save(endpoint, attachments)
         return attachment
 
+    def retain_graphs(self, item_id: int, filenames: list[str]) -> None:
+        """Remove obsolete generated charts only after every replacement is attached.
+
+        Args:
+            item_id (int): Reviewed True Coach target.
+            filenames (list[str]): Complete nonempty set of verified replacement filenames.
+
+        Raises:
+            ValueError: If replacements are missing or not generated chart names.
+        """
+        prefixes = (_PREFIX, "fitness-tracker-pace-")
+        if not filenames or any(not name.startswith(prefixes) for name in filenames):
+            msg = "Graph replacement requires nonempty generated filenames"
+            raise ValueError(msg)
+        endpoint = f"workout_items/{item_id}"
+        current = self._item(endpoint)["attachments"]
+        keep = set(filenames)
+        if not keep.issubset({a["name"] for a in current}):
+            msg = "All replacement graphs must be attached before removing old charts"
+            raise ValueError(msg)
+        retained = [a for a in current if not a["name"].startswith(prefixes) or a["name"] in keep]
+        if retained != current:
+            self._save(endpoint, retained)
+
     def _save(self, endpoint: str, attachments: list[dict[str, Any]]) -> None:
         result = self._session.make_request(
             "PUT", endpoint, json={"workout_item": {"attachments": attachments}}

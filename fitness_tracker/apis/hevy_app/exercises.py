@@ -1,5 +1,7 @@
 """Hevy App exercise template endpoints."""
 
+from typing import Any
+
 from fitness_tracker.apis.base import parse_response
 from fitness_tracker.apis.session import APISession
 from fitness_tracker.apis.hevy_app.types import (
@@ -11,14 +13,14 @@ from fitness_tracker.apis.hevy_app.types import (
 
 
 class HevyAppExercises:
-    """Lists and creates exercise templates via the REST API."""
+    """Manage exercise templates through Hevy REST and web endpoints."""
 
     def __init__(self, session: APISession, web_session: APISession) -> None:
-        """Attach HTTP sessions (web session reserved for future use).
+        """Attach REST and web HTTP sessions.
 
         Args:
             session (APISession): Authenticated JSON API session.
-            web_session (APISession): Web-token session for future endpoints.
+            web_session (APISession): Web-token session for private web endpoints.
         """
         self._session = session
         self.endpoint = "/exercise_templates"
@@ -66,3 +68,15 @@ class HevyAppExercises:
             method="POST", endpoint=self.endpoint, json=exercise.model_dump()
         )
         return parse_response(data, CreateCustomExerciseResponse)
+
+    def delete_custom_template(self, template_id: str) -> dict[str, Any] | None:
+        """Delete a custom exercise template through Hevy's web endpoint.
+
+        Args:
+            template_id (str): Custom exercise template id to delete.
+
+        Returns:
+            dict[str, Any] | None: Response JSON when returned; otherwise ``None``.
+        """
+        endpoint = f"/custom_exercise_template/{template_id}"
+        return self._web_session.make_request(method="DELETE", endpoint=endpoint)

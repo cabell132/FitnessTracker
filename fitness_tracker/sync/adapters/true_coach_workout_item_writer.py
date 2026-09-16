@@ -53,6 +53,15 @@ class TrueCoachWorkoutItemWriterAdapter:
             return response
         return self._client.workouts.mark_as_completed(workout_id)
 
+    def retain_graphs(self, item_id: int, filenames: list[str]) -> None:
+        """Remove obsolete generated charts after replacement uploads succeed.
+
+        Args:
+            item_id (int): Reviewed True Coach target.
+            filenames (list[str]): Complete replacement graph filenames to retain.
+        """
+        self._client.attachments.retain_graphs(item_id, filenames)
+
     def attach_graph(self, item_id: int, path: Path) -> dict[str, Any]:
         """Attach a reviewed graph without changing result text.
 

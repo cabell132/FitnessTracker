@@ -5,8 +5,9 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import sys
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -15,21 +16,43 @@ ARROW_RE = re.compile(r"-->\s+(.+?):(\d+):(\d+)\s*$")
 WOULD_REFORMAT_RE = re.compile(r"Would reformat:\s*(.+?)\s*$")
 PYDOC_FILE_RE = re.compile(r"^(fitness_tracker[/\\].+\.py)\s*$")
 PYDOC_VIOLATION_RE = re.compile(r"^\s*(\d+):\s+(DOC\d+):")
-SLOPPY_ISSUE_RE = re.compile(
-    r"^\s{2}(fitness_tracker[/\\][^:\s]+)\s*:\s*(\d+)\s+\S"
-)
+SLOPPY_ISSUE_RE = re.compile(r"^\s{2}(fitness_tracker[/\\][^:\s]+)\s*:\s*(\d+)\s+\S")
 
 
 def strip_ansi(s: str) -> str:
+    """Remove terminal color codes.
+
+    Args:
+        s (str): Text containing terminal escape sequences.
+
+    Returns:
+        str: Text without terminal escape sequences.
+    """
     return ANSI_RE.sub("", s)
 
 
 def norm_path(p: str) -> str:
+    """Normalize diagnostic paths for grouping.
+
+    Args:
+        p (str): Path as printed by a linter.
+
+    Returns:
+        str: Trimmed path with forward slashes.
+    """
     p = strip_ansi(p).strip()
     return p.replace("\\", "/")
 
 
 def split_sections(lines: list[str]) -> list[tuple[str, list[str]]]:
+    """Split a combined report at its command headers.
+
+    Args:
+        lines (list[str]): Combined linter output lines.
+
+    Returns:
+        list[tuple[str, list[str]]]: Section titles paired with their diagnostic lines.
+    """
     sections: list[tuple[str, list[str]]] = []
     i = 0
     n = len(lines)
@@ -57,6 +80,14 @@ def split_sections(lines: list[str]) -> list[tuple[str, list[str]]]:
 
 
 def parse_ruff_check(body: list[str]) -> dict[str, int]:
+    """Count Ruff diagnostics by source path.
+
+    Args:
+        body (list[str]): Ruff check output lines.
+
+    Returns:
+        dict[str, int]: Diagnostic count for each source file.
+    """
     counts: dict[str, int] = defaultdict(int)
     for raw in body:
         line = strip_ansi(raw)
@@ -67,6 +98,14 @@ def parse_ruff_check(body: list[str]) -> dict[str, int]:
 
 
 def parse_ruff_format(body: list[str]) -> dict[str, int]:
+    """Count files requiring Ruff formatting.
+
+    Args:
+        body (list[str]): Ruff format output lines.
+
+    Returns:
+        dict[str, int]: Formatting count for each source file.
+    """
     counts: dict[str, int] = defaultdict(int)
     for raw in body:
         line = strip_ansi(raw)
@@ -77,20 +116,24 @@ def parse_ruff_format(body: list[str]) -> dict[str, int]:
 
 
 def parse_ty(body: list[str]) -> dict[str, int]:
-    """One issue per error[/warning[ block (ty may print multiple `-->` for one diagnostic)."""
+    """Count each type diagnostic at its first source location.
+
+    Args:
+        body (list[str]): Type checker output lines.
+
+    Returns:
+        dict[str, int]: Diagnostic count for each primary source file.
+    """
     counts: dict[str, int] = defaultdict(int)
     i = 0
     while i < len(body):
-        line = strip_ansi(body[i])
-        ls = line.lstrip()
-        if ls.startswith("error[") or ls.startswith("warning["):
+        if strip_ansi(body[i]).lstrip().startswith(("error[", "warning[")):
             j = i + 1
             primary: str | None = None
             while j < len(body):
                 lj = strip_ansi(body[j])
                 if j > i and (
-                    lj.lstrip().startswith("error[")
-                    or lj.lstrip().startswith("warning[")
+                    lj.lstrip().startswith("error[") or lj.lstrip().startswith("warning[")
                 ):
                     break
                 m = ARROW_RE.search(lj)
@@ -106,15 +149,21 @@ def parse_ty(body: list[str]) -> dict[str, int]:
 
 
 def parse_pydoclint(body: list[str]) -> dict[str, int]:
+    """Count docstring diagnostics associated with each source file.
+
+    Args:
+        body (list[str]): Docstring checker output lines.
+
+    Returns:
+        dict[str, int]: Diagnostic count for each source file.
+    """
     counts: dict[str, int] = defaultdict(int)
     i = 0
     while i < len(body):
-        line = body[i]
-        stripped = line.strip()
-        if "System.Management.Automation.RemoteException" in line:
+        if "System.Management.Automation.RemoteException" in body[i]:
             i += 1
             continue
-        m = PYDOC_FILE_RE.match(stripped)
+        m = PYDOC_FILE_RE.match(body[i].strip())
         if m:
             j = i + 1
             while j < len(body) and not body[j].strip():
@@ -131,7 +180,14 @@ def parse_pydoclint(body: list[str]) -> dict[str, int]:
 
 
 def parse_pip_audit(body: list[str]) -> dict[str, int]:
-    """One pseudo-issue per vulnerable package (no source file path)."""
+    """Count vulnerable dependency rows.
+
+    Args:
+        body (list[str]): Dependency audit output lines.
+
+    Returns:
+        dict[str, int]: Issue counts keyed by dependency name.
+    """
     counts: dict[str, int] = defaultdict(int)
     in_table = False
     for raw in body:
@@ -154,6 +210,14 @@ def parse_pip_audit(body: list[str]) -> dict[str, int]:
 
 
 def parse_sloppylint(body: list[str]) -> dict[str, int]:
+    """Count code-quality diagnostics by source path.
+
+    Args:
+        body (list[str]): Sloppylint output lines.
+
+    Returns:
+        dict[str, int]: Diagnostic count for each source file.
+    """
     counts: dict[str, int] = defaultdict(int)
     for raw in body:
         line = strip_ansi(raw)
@@ -164,7 +228,14 @@ def parse_sloppylint(body: list[str]) -> dict[str, int]:
 
 
 def parse_slop_detector(body: list[str]) -> dict[str, int]:
-    """Count flagged rows in the text table (filename may be short, e.g. base.py)."""
+    """Count suspicious files in the detector table.
+
+    Args:
+        body (list[str]): Slop detector output lines.
+
+    Returns:
+        dict[str, int]: Flagged row counts keyed by displayed filename.
+    """
     counts: dict[str, int] = defaultdict(int)
     flag_re = re.compile(
         r"^\s+(\S+\.py)\b.*\b(SUSPICIOUS|DEPENDENCY_NOISE)\b",
@@ -178,26 +249,36 @@ def parse_slop_detector(body: list[str]) -> dict[str, int]:
 
 
 def section_router(title: str) -> str | None:
+    """Identify the linter that produced a report section.
+
+    Args:
+        title (str): Section heading from the combined report.
+
+    Returns:
+        str | None: Supported parser key, or None for unknown sections.
+    """
     t = title.upper()
-    if "RUFF CHECK" in t:
-        return "ruff_check"
-    if "RUFF FORMAT" in t:
-        return "ruff_format"
-    if t.strip().startswith("TY ") or "TY (" in t:
-        return "ty"
-    if "PYDOCLINT" in t:
-        return "pydoclint"
-    if "PIP-AUDIT" in t or "PIP-AUDIT" in title:
-        return "pip_audit"
-    if "SLOPPYLINT" in t:
-        return "sloppylint"
-    if "SLOP DETECTOR" in t or "SLOP-DETECTOR" in t:
-        return "slop_detector"
-    return None
+    routes = [
+        ("ruff_check", "RUFF CHECK" in t),
+        ("ruff_format", "RUFF FORMAT" in t),
+        ("ty", t.strip().startswith("TY ") or "TY (" in t),
+        ("pydoclint", "PYDOCLINT" in t),
+        ("pip_audit", "PIP-AUDIT" in t),
+        ("sloppylint", "SLOPPYLINT" in t),
+        ("slop_detector", "SLOP DETECTOR" in t or "SLOP-DETECTOR" in t),
+    ]
+    return next((name for name, matched in routes if matched), None)
 
 
 def build_tree(paths_counts: dict[str, int]) -> dict[str, Any]:
-    """Nested tree: each node has name, total (rollup under subtree), direct_files, subdirs."""
+    """Group file counts into a directory tree with rolled-up totals.
+
+    Args:
+        paths_counts (dict[str, int]): Issue counts keyed by source path.
+
+    Returns:
+        dict[str, Any]: Root node with totals, direct files, and child directories.
+    """
 
     def make_node(name: str) -> dict[str, Any]:
         return {"name": name, "total": 0, "direct_files": {}, "subdirs": {}}
@@ -226,7 +307,15 @@ def build_tree(paths_counts: dict[str, int]) -> dict[str, Any]:
 
 
 def rollup_list(node: dict[str, Any], path_prefix: str = "") -> list[dict[str, Any]]:
-    """Depth-first rows: each directory once (rollup), then each file under it."""
+    """Flatten a report tree into depth-first directory and file rows.
+
+    Args:
+        node (dict[str, Any]): Directory tree node to flatten.
+        path_prefix (str): Parent path for this node.
+
+    Returns:
+        list[dict[str, Any]]: Directory totals and individual file counts in display order.
+    """
     rows: list[dict[str, Any]] = []
     name = node["name"]
     if name == ".":
@@ -260,7 +349,7 @@ def rollup_list(node: dict[str, Any], path_prefix: str = "") -> list[dict[str, A
     return rows
 
 
-def main() -> None:
+def _parse_args() -> argparse.Namespace:
     ap = argparse.ArgumentParser()
     ap.add_argument(
         "-i",
@@ -281,12 +370,10 @@ def main() -> None:
         type=Path,
         default=Path("linter-analysis-summary.md"),
     )
-    args = ap.parse_args()
+    return ap.parse_args()
 
-    text = args.input.read_text(encoding="utf-8", errors="replace")
-    lines = text.splitlines()
-    sections = split_sections(lines)
 
+def _parse_reports(lines: list[str]) -> dict[str, dict[str, int]]:
     parsers = {
         "ruff_check": parse_ruff_check,
         "ruff_format": parse_ruff_format,
@@ -298,11 +385,15 @@ def main() -> None:
     }
 
     by_linter: dict[str, dict[str, int]] = {}
-    for title, body in sections:
+    for title, body in split_sections(lines):
         key = section_router(title)
         if key and key in parsers:
             by_linter[key] = parsers[key](body)
 
+    return by_linter
+
+
+def _build_summary(by_linter: dict[str, dict[str, int]], source: Path) -> dict[str, Any]:
     summary_tools: dict[str, dict[str, Any]] = {}
     combined: dict[str, int] = defaultdict(int)
     for tool, fcounts in by_linter.items():
@@ -316,9 +407,7 @@ def main() -> None:
 
     grand = sum(summary_tools[t]["issues"] for t in summary_tools)
 
-    trees_tool: dict[str, Any] = {
-        tool: build_tree(fc) for tool, fc in by_linter.items()
-    }
+    trees_tool: dict[str, Any] = {tool: build_tree(fc) for tool, fc in by_linter.items()}
     tree_combined = build_tree(dict(combined))
 
     rollup_combined = rollup_list(tree_combined)
@@ -326,8 +415,8 @@ def main() -> None:
 
     out: dict[str, Any] = {
         "meta": {
-            "source_report": str(args.input.as_posix()),
-            "generated_utc": datetime.now(timezone.utc).isoformat(),
+            "source_report": str(source.as_posix()),
+            "generated_utc": datetime.now(UTC).isoformat(),
         },
         "totals_by_linter": summary_tools,
         "grand_total_issues": grand,
@@ -341,15 +430,17 @@ def main() -> None:
         "combined_flat_by_file": dict(sorted(combined.items(), key=lambda x: (-x[1], x[0]))),
     }
 
-    args.json_out.write_text(
-        json.dumps(out, indent=2, sort_keys=False) + "\n",
-        encoding="utf-8",
-    )
+    return out
 
+
+def _markdown_summary(report: dict[str, Any]) -> str:
+    summary_tools = report["totals_by_linter"]
+    by_linter = report["per_linter_file_counts"]
+    grand = report["grand_total_issues"]
     md_lines = [
         "# Linter report summary",
         "",
-        f"Generated from `{args.input.as_posix()}`.",
+        f"Generated from `{report['meta']['source_report']}`.",
         "",
         "## Totals by tool",
         "",
@@ -359,7 +450,9 @@ def main() -> None:
     for tool in sorted(summary_tools.keys()):
         s = summary_tools[tool]
         md_lines.append(f"| {tool} | {s['issues']} | {s['files_touched']} |")
-    md_lines.append(f"| **combined (sum)** | **{grand}** | **{len(combined)}** |")
+    md_lines.append(
+        f"| **combined (sum)** | **{grand}** | **{len(report['combined_flat_by_file'])}** |"
+    )
     md_lines.extend(
         [
             "",
@@ -369,11 +462,11 @@ def main() -> None:
             "|------|------|--------------------------|---------|------------|",
         ]
     )
-    for row in rollup_combined:
-        md_lines.append(
-            f"| `{row['path']}` | {row['kind']} | {row['issues']} | "
-            f"{row['n_subdirs']} | {row['n_files_here']} |"
-        )
+    md_lines.extend(
+        f"| `{row['path']}` | {row['kind']} | {row['issues']} | "
+        f"{row['n_subdirs']} | {row['n_files_here']} |"
+        for row in report["rollups"]["combined"]
+    )
     md_lines.extend(
         [
             "",
@@ -391,8 +484,17 @@ def main() -> None:
             md_lines.append(f"| `{fp}` | {c} |")
         md_lines.append("")
 
-    args.md_out.write_text("\n".join(md_lines) + "\n", encoding="utf-8")
-    print(f"Wrote {args.json_out} and {args.md_out}")
+    return "\n".join(md_lines) + "\n"
+
+
+def main() -> None:
+    """Write JSON and Markdown summaries of the requested linter report."""
+    args = _parse_args()
+    text = args.input.read_text(encoding="utf-8", errors="replace")
+    report = _build_summary(_parse_reports(text.splitlines()), args.input)
+    args.json_out.write_text(json.dumps(report, indent=2, sort_keys=False) + "\n", encoding="utf-8")
+    args.md_out.write_text(_markdown_summary(report), encoding="utf-8")
+    sys.stdout.write(f"Wrote {args.json_out} and {args.md_out}\n")
 
 
 if __name__ == "__main__":

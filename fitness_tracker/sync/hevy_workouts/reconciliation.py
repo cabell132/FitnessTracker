@@ -86,15 +86,7 @@ def _validate_mapping(result: Concept2Result, source: Concept2ResultSet, target:
 
 def _replace(tx: Tx, rich: WebWorkout, selection: tuple[SetMatch, Recording]) -> SetCorrection:
     match, candidate = selection
-    completed_at = candidate.completed_at
-    if completed_at is None or not (
-        datetime.fromtimestamp(rich.start_time, UTC)
-        <= completed_at - timedelta(seconds=candidate.duration_seconds)
-        <= completed_at
-        <= datetime.fromtimestamp(rich.end_time, UTC)
-    ):
-        msg = "Concept2 effort lies outside the Hevy Workout"
-        raise ValueError(msg)
+    completed_at, completion_source = _completion(rich, match, candidate)
     local = (
         tx.orm.query(HevyAppWorkoutItem)
         .filter_by(workout_id=rich.id, index=match.exercise_index)
@@ -118,7 +110,7 @@ def _replace(tx: Tx, rich: WebWorkout, selection: tuple[SetMatch, Recording]) ->
     )
     target.completed_at, target.completion_source = (
         completed_at.astimezone(UTC),
-        "concept2",
+        completion_source,
     )
     return SetCorrection(
         exercise_index=match.exercise_index,
@@ -129,3 +121,28 @@ def _replace(tx: Tx, rich: WebWorkout, selection: tuple[SetMatch, Recording]) ->
         completed_at=completed_at,
         recording_key=candidate.key,
     )
+
+
+def _completion(rich: WebWorkout, match: SetMatch, candidate: Recording) -> tuple[datetime, str]:
+    concept2_finish = candidate.completed_at
+    if concept2_finish is None:
+        msg = "Selected Concept2 recording lacks verified completion timing"
+        raise ValueError(msg)
+    hevy = next(
+        row for row in rich.exercises[match.exercise_index].sets if row.index == match.set_index
+    )
+    # Concept2 can report only whole minutes; never move an earlier Hevy finish later.
+    completed_at, completion_source = concept2_finish, "concept2"
+    if hevy.completed_at is not None and hevy.completed_at < concept2_finish:
+        completed_at = hevy.completed_at
+        completion_source = "hevy"
+    for finish in (concept2_finish, completed_at):
+        if not (
+            datetime.fromtimestamp(rich.start_time, UTC)
+            <= finish - timedelta(seconds=candidate.duration_seconds)
+            <= finish
+            <= datetime.fromtimestamp(rich.end_time, UTC)
+        ):
+            msg = "Reconciled effort lies outside the Hevy Workout"
+            raise ValueError(msg)
+    return completed_at, completion_source

@@ -1,0 +1,3628 @@
+{
+  "$schema": "./equipment.schema.json",
+  "format_version": 2,
+  "updated_on": "2026-09-07",
+  "purpose": "Working gym inventory. Refine the structure as equipment is reviewed with the Athlete.",
+  "notes": [
+    "This file is a discussion inventory, not a production calculator input.",
+    "Null means unknown. Candidate load patterns are not confirmed selectable inventories.",
+    "Keep Hevy recorded kilograms unchanged. Mechanical ratios do not automatically modify them.",
+    "A recorded weight pattern can suggest a setup without proving which machine was used.",
+    "Equipment IDs identify installed setups, parent machines, or collections; profile IDs identify versioned loading and recording interpretations.",
+    "No Workout Item or Set assignments have been inferred by this inventory migration."
+  ],
+  "equipment": [
+    {
+      "id": "matrix-aura-five-stack-1",
+      "name": "Matrix Aura five-stack multi-station",
+      "category": "multi_station",
+      "manufacturer": "Matrix",
+      "model_family": "G3-MS50",
+      "model_variant": null,
+      "model_revision": null,
+      "product_url": "https://uk.matrixfitness.com/eng/strength/multi-station/g3-ms50p-5-stack",
+      "identity_status": "athlete_identified_product_family",
+      "to_confirm": ["Which other stations are installed on this five-stack unit."],
+      "notes": [
+        "Athlete identified this as one of the wide cable setups; the nickname wide is not a unique equipment identifier."
+      ],
+      "kind": "container",
+      "parent_equipment_id": null,
+      "specifications": {
+        "installed": [],
+        "published": [],
+        "unknown": []
+      }
+    },
+    {
+      "id": "matrix-aura-five-stack-1-crossover",
+      "name": "Wide cable crossover",
+      "category": "cable",
+      "column_model": "G3-MS24",
+      "individual_column_identifiers": null,
+      "to_confirm": [
+        "Exact stack labels, smallest and largest selectable values, and any add-on selector.",
+        "Whether both columns have the same load options and are used interchangeably.",
+        "Which cable or cables are used and how their loads are entered in Hevy."
+      ],
+      "kind": "setup",
+      "parent_equipment_id": "matrix-aura-five-stack-1",
+      "manufacturer": "Matrix",
+      "specifications": {
+        "installed": [],
+        "published": [
+          {
+            "id": "matrix-aura-five-stack-1-crossover-cable-travel-per-stack-travel-1",
+            "property": "cable_travel_per_stack_travel",
+            "value": 2,
+            "unit": "ratio",
+            "reported_equivalents": [],
+            "basis": "cable_end_travel_divided_by_stack_travel",
+            "conditions": [],
+            "variant": null,
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-001"]
+          },
+          {
+            "id": "matrix-aura-five-stack-1-crossover-stack-mass-2",
+            "property": "stack_mass",
+            "value": 200,
+            "unit": "lb",
+            "reported_equivalents": [],
+            "basis": "per_column",
+            "conditions": [],
+            "variant": null,
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-001"]
+          },
+          {
+            "id": "matrix-aura-five-stack-1-crossover-column-count-3",
+            "property": "column_count",
+            "value": 2,
+            "unit": "count",
+            "reported_equivalents": [],
+            "basis": "column_count",
+            "conditions": [],
+            "variant": null,
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-001"]
+          }
+        ],
+        "unknown": ["unloaded_resistance"]
+      }
+    },
+    {
+      "id": "matrix-aura-functional-trainer-1",
+      "name": "Matrix Aura functional trainer",
+      "category": "cable",
+      "manufacturer": "Matrix",
+      "model_family": "G3-MSFT300/400",
+      "model_variant": null,
+      "model_revision": null,
+      "product_url": "https://uk.matrixfitness.com/eng/strength/multi-station/g3-msft3-functional-trainer",
+      "identity_status": "athlete_identified_product_family",
+      "kind": "container",
+      "parent_equipment_id": null,
+      "specifications": {
+        "installed": [],
+        "published": [],
+        "unknown": []
+      }
+    },
+    {
+      "id": "matrix-aura-functional-trainer-1-cables",
+      "name": "Functional trainer cables",
+      "category": "cable",
+      "individual_column_identifiers": null,
+      "to_confirm": [
+        "Installed model variant and revision.",
+        "Actual labels, minimum and maximum selections, and any add-on selector.",
+        "Whether this is the setup used for the narrow-station history pattern.",
+        "Which cable or cables are used and how their loads are entered in Hevy."
+      ],
+      "kind": "setup",
+      "parent_equipment_id": "matrix-aura-functional-trainer-1",
+      "manufacturer": "Matrix",
+      "specifications": {
+        "installed": [],
+        "published": [
+          {
+            "id": "matrix-aura-functional-trainer-1-cables-cable-travel-per-stack-travel-1",
+            "property": "cable_travel_per_stack_travel",
+            "value": 4,
+            "unit": "ratio",
+            "reported_equivalents": [],
+            "basis": "cable_end_travel_divided_by_stack_travel",
+            "conditions": [],
+            "variant": null,
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-002"]
+          },
+          {
+            "id": "matrix-aura-functional-trainer-1-cables-stack-mass-2",
+            "property": "stack_mass",
+            "value": 290,
+            "unit": "lb",
+            "reported_equivalents": [],
+            "basis": "per_side",
+            "conditions": [],
+            "variant": "G3-MSFT300",
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-002"]
+          },
+          {
+            "id": "matrix-aura-functional-trainer-1-cables-maximum-nominal-resistance-3",
+            "property": "maximum_nominal_resistance",
+            "value": 72.5,
+            "unit": "lb",
+            "reported_equivalents": [],
+            "basis": "per_side",
+            "conditions": [],
+            "variant": "G3-MSFT300",
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-002"]
+          },
+          {
+            "id": "matrix-aura-functional-trainer-1-cables-stack-mass-4",
+            "property": "stack_mass",
+            "value": 390,
+            "unit": "lb",
+            "reported_equivalents": [],
+            "basis": "per_side",
+            "conditions": [],
+            "variant": "G3-MSFT400",
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-002"]
+          },
+          {
+            "id": "matrix-aura-functional-trainer-1-cables-maximum-nominal-resistance-5",
+            "property": "maximum_nominal_resistance",
+            "value": 97.5,
+            "unit": "lb",
+            "reported_equivalents": [],
+            "basis": "per_side",
+            "conditions": [],
+            "variant": "G3-MSFT400",
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-002"]
+          },
+          {
+            "id": "matrix-aura-functional-trainer-1-cables-column-count-6",
+            "property": "column_count",
+            "value": 2,
+            "unit": "count",
+            "reported_equivalents": [],
+            "basis": "column_count",
+            "conditions": [],
+            "variant": null,
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-002"]
+          }
+        ],
+        "unknown": ["unloaded_resistance"]
+      }
+    },
+    {
+      "id": "gym-dumbbells",
+      "name": "Interchangeable dumbbell collections",
+      "category": "dumbbell",
+      "manufacturer": null,
+      "model_family": null,
+      "notes": [
+        "Athlete previously confirmed these collections are interchangeable for load recommendations."
+      ],
+      "kind": "collection",
+      "parent_equipment_id": null,
+      "specifications": {
+        "installed": [],
+        "published": [],
+        "unknown": []
+      }
+    },
+    {
+      "id": "leg-extension-old",
+      "name": "Old leg-extension machine",
+      "category": "machine",
+      "exercise": "Leg extension",
+      "manufacturer": null,
+      "model_family": null,
+      "notes": [
+        "Athlete referred to an old machine when describing the new leg extension. Keep its performances distinct from the new setup."
+      ],
+      "to_confirm": [
+        "Manufacturer/model, identifying details and whether the machine is still available."
+      ],
+      "kind": "setup",
+      "parent_equipment_id": null,
+      "specifications": {
+        "installed": [],
+        "published": [],
+        "unknown": []
+      }
+    },
+    {
+      "id": "leg-extension-new",
+      "name": "Matrix Aura G3-S71 leg extension (new machine)",
+      "category": "machine",
+      "exercise": "Leg extension",
+      "manufacturer": "Matrix",
+      "model_family": "G3-S71",
+      "model_variant": null,
+      "model_revision": null,
+      "product_url": "https://uk.matrixfitness.com/eng/strength/single-station/g3-s71-leg-extension",
+      "identity_status": "athlete_identified_product_family",
+      "research_note": "docs/research/matrix-aura-g3-s71-equipment.md",
+      "athlete_feedback": [
+        {
+          "recorded_on": "2026-09-06",
+          "observation": "Harder than the old leg-extension machine."
+        }
+      ],
+      "notes": [
+        "Establish its own performance baseline. No numerical strength conversion from the old machine has been established.",
+        "Manufacturer G3-S71 sheet lists a 250 lb stack, two 5 lb sliders and 260 lb maximum training load. These are published load specifications, not measured resistance at the shin pad."
+      ],
+      "to_confirm": [
+        "Installed revision or serial plate if needed to distinguish published versions.",
+        "Remaining main-stack labels beyond 10, 25, 40 lb and final verification of the likely 250 lb endpoint.",
+        "Whether this unit has both 5 lb sliding add-on weights and how they are logged.",
+        "Any stated unloaded resistance and what the Hevy weight includes.",
+        "Which recorded sessions used this new machine."
+      ],
+      "series": "Aura",
+      "kind": "setup",
+      "parent_equipment_id": null,
+      "specifications": {
+        "installed": [],
+        "published": [
+          {
+            "id": "leg-extension-new-stack-mass-1",
+            "property": "stack_mass",
+            "value": 250,
+            "unit": "lb",
+            "reported_equivalents": [],
+            "basis": "stack_mass",
+            "conditions": [],
+            "variant": null,
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-003"]
+          },
+          {
+            "id": "leg-extension-new-add-on-type-2",
+            "property": "add_on_type",
+            "value": "sliding_increment_weights",
+            "unit": null,
+            "reported_equivalents": [],
+            "basis": "add_on_type",
+            "conditions": [],
+            "variant": null,
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-003"]
+          },
+          {
+            "id": "leg-extension-new-add-on-count-3",
+            "property": "add_on_count",
+            "value": 2,
+            "unit": "count",
+            "reported_equivalents": [],
+            "basis": "add_on_count",
+            "conditions": [],
+            "variant": null,
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-003"]
+          },
+          {
+            "id": "leg-extension-new-add-on-weight-each-4",
+            "property": "add_on_weight_each",
+            "value": 5,
+            "unit": "lb",
+            "reported_equivalents": [],
+            "basis": "add_on_weight_each",
+            "conditions": [],
+            "variant": null,
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-003"]
+          },
+          {
+            "id": "leg-extension-new-training-capacity-5",
+            "property": "training_capacity",
+            "value": 260,
+            "unit": "lb",
+            "reported_equivalents": [],
+            "basis": "training_capacity",
+            "conditions": [],
+            "variant": null,
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-003"]
+          },
+          {
+            "id": "leg-extension-new-adjustment-features-6",
+            "property": "adjustment_features",
+            "value": [
+              "Adjustable range-of-motion start position",
+              "Self-adjusting tibia pad"
+            ],
+            "unit": null,
+            "reported_equivalents": [],
+            "basis": "adjustment_features",
+            "conditions": [],
+            "variant": null,
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-004"]
+          }
+        ],
+        "unknown": ["cable_travel_per_stack_travel", "unloaded_resistance"]
+      }
+    },
+    {
+      "id": "matrix-g3-s33",
+      "name": "Aura Diverging Lat Pulldown",
+      "category": "machine",
+      "manufacturer": "Matrix",
+      "series": "Aura",
+      "model_family": "G3-S33",
+      "model_revision": null,
+      "identity_status": "athlete_identified_model",
+      "to_confirm": [
+        "installed revision",
+        "complete selectable labels",
+        "minimum selection",
+        "main increment",
+        "add on weights",
+        "unloaded resistance",
+        "numerical transmission ratio",
+        "label to Hevy mapping",
+        "One-arm versus two-arm Hevy recording convention."
+      ],
+      "research_note": "docs/research/matrix-aura-upper-body-equipment.md",
+      "kind": "setup",
+      "parent_equipment_id": null,
+      "specifications": {
+        "installed": [],
+        "published": [
+          {
+            "id": "matrix-g3-s33-stack-capacity-1",
+            "property": "stack_capacity",
+            "value": 113,
+            "unit": "kg",
+            "reported_equivalents": [
+              {
+                "value": 250,
+                "unit": "lb"
+              }
+            ],
+            "basis": "stack_capacity",
+            "conditions": [],
+            "variant": null,
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-005"]
+          }
+        ],
+        "unknown": ["starting_resistance", "cable_travel_per_stack_travel"]
+      }
+    },
+    {
+      "id": "matrix-g3-s34",
+      "name": "Aura Diverging Seated Row",
+      "category": "machine",
+      "manufacturer": "Matrix",
+      "series": "Aura",
+      "model_family": "G3-S34",
+      "model_revision": null,
+      "identity_status": "athlete_identified_model",
+      "to_confirm": [
+        "installed revision",
+        "complete selectable labels",
+        "minimum selection",
+        "main increment",
+        "add on weights",
+        "unloaded resistance",
+        "numerical transmission ratio",
+        "label to Hevy mapping",
+        "One-arm versus two-arm Hevy recording convention."
+      ],
+      "research_note": "docs/research/matrix-aura-upper-body-equipment.md",
+      "kind": "setup",
+      "parent_equipment_id": null,
+      "specifications": {
+        "installed": [],
+        "published": [
+          {
+            "id": "matrix-g3-s34-stack-capacity-1",
+            "property": "stack_capacity",
+            "value": 113,
+            "unit": "kg",
+            "reported_equivalents": [
+              {
+                "value": 250,
+                "unit": "lb"
+              }
+            ],
+            "basis": "stack_capacity",
+            "conditions": [],
+            "variant": null,
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-005"]
+          }
+        ],
+        "unknown": ["starting_resistance", "cable_travel_per_stack_travel"]
+      }
+    },
+    {
+      "id": "matrix-g3-s40",
+      "name": "Aura Arm Curl",
+      "category": "machine",
+      "manufacturer": "Matrix",
+      "series": "Aura",
+      "model_family": "G3-S40",
+      "model_revision": null,
+      "identity_status": "athlete_identified_model",
+      "to_confirm": [
+        "installed revision",
+        "complete selectable labels",
+        "minimum selection",
+        "main increment",
+        "add on weights",
+        "unloaded resistance",
+        "numerical transmission ratio",
+        "label to Hevy mapping"
+      ],
+      "research_note": "docs/research/matrix-aura-upper-body-equipment.md",
+      "kind": "setup",
+      "parent_equipment_id": null,
+      "specifications": {
+        "installed": [],
+        "published": [
+          {
+            "id": "matrix-g3-s40-stack-capacity-1",
+            "property": "stack_capacity",
+            "value": 91,
+            "unit": "kg",
+            "reported_equivalents": [
+              {
+                "value": 200,
+                "unit": "lb"
+              }
+            ],
+            "basis": "stack_capacity",
+            "conditions": [],
+            "variant": null,
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-005"]
+          }
+        ],
+        "unknown": ["starting_resistance", "cable_travel_per_stack_travel"]
+      }
+    },
+    {
+      "id": "matrix-g3-s60",
+      "name": "Aura Dip / Chin Assist",
+      "category": "machine",
+      "manufacturer": "Matrix",
+      "series": "Aura",
+      "model_family": "G3-S60",
+      "model_revision": null,
+      "identity_status": "athlete_identified_model",
+      "to_confirm": [
+        "installed revision",
+        "complete selectable labels",
+        "minimum selection",
+        "main increment",
+        "add on weights",
+        "unloaded resistance",
+        "numerical transmission ratio",
+        "label to Hevy mapping"
+      ],
+      "notes": [
+        "Selected load represents assistance; increasing assistance reduces exercise difficulty. Exact label-to-assistance mapping unconfirmed."
+      ],
+      "research_note": "docs/research/matrix-aura-upper-body-equipment.md",
+      "kind": "setup",
+      "parent_equipment_id": null,
+      "specifications": {
+        "installed": [],
+        "published": [
+          {
+            "id": "matrix-g3-s60-stack-capacity-1",
+            "property": "stack_capacity",
+            "value": 68,
+            "unit": "kg",
+            "reported_equivalents": [
+              {
+                "value": 150,
+                "unit": "lb"
+              }
+            ],
+            "basis": "stack_capacity",
+            "conditions": [],
+            "variant": null,
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-005"]
+          },
+          {
+            "id": "matrix-g3-s60-stack-capacity-2",
+            "property": "stack_capacity",
+            "value": 68,
+            "unit": "kg",
+            "reported_equivalents": [
+              {
+                "value": 150,
+                "unit": "lb"
+              }
+            ],
+            "basis": "stack_capacity",
+            "conditions": [],
+            "variant": null,
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-006"]
+          }
+        ],
+        "unknown": ["starting_resistance", "cable_travel_per_stack_travel"]
+      }
+    },
+    {
+      "id": "matrix-g3-s70",
+      "name": "Aura Leg Press",
+      "category": "machine",
+      "manufacturer": "Matrix",
+      "series": "Aura",
+      "model_family": "G3-S70",
+      "model_revision": null,
+      "identity_status": "athlete_identified_model",
+      "to_confirm": [
+        "installed revision and actual stack labels",
+        "complete load options and main increments",
+        "numerical pulley or mechanical ratio",
+        "unloaded resistance",
+        "Hevy recording convention",
+        "incremental weight count and amount"
+      ],
+      "research_note": "docs/research/matrix-aura-lower-body-equipment.md",
+      "kind": "setup",
+      "parent_equipment_id": null,
+      "specifications": {
+        "installed": [],
+        "published": [
+          {
+            "id": "matrix-g3-s70-stack-capacity-1",
+            "property": "stack_capacity",
+            "value": 175,
+            "unit": "kg",
+            "reported_equivalents": [
+              {
+                "value": 385,
+                "unit": "lb"
+              }
+            ],
+            "basis": "stack_capacity",
+            "conditions": [],
+            "variant": null,
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-007"]
+          }
+        ],
+        "unknown": ["starting_resistance", "cable_travel_per_stack_travel"]
+      }
+    },
+    {
+      "id": "matrix-g3-s72",
+      "name": "Aura Seated Leg Curl",
+      "category": "machine",
+      "manufacturer": "Matrix",
+      "series": "Aura",
+      "model_family": "G3-S72",
+      "model_revision": null,
+      "identity_status": "athlete_identified_model",
+      "to_confirm": [
+        "installed revision and actual stack labels",
+        "complete load options and main increments",
+        "numerical pulley or mechanical ratio",
+        "unloaded resistance",
+        "Hevy recording convention"
+      ],
+      "research_note": "docs/research/matrix-aura-lower-body-equipment.md",
+      "kind": "setup",
+      "parent_equipment_id": null,
+      "specifications": {
+        "installed": [],
+        "published": [
+          {
+            "id": "matrix-g3-s72-stack-capacity-1",
+            "property": "stack_capacity",
+            "value": 93,
+            "unit": "kg",
+            "reported_equivalents": [
+              {
+                "value": 205,
+                "unit": "lb"
+              }
+            ],
+            "basis": "stack_capacity",
+            "conditions": [],
+            "variant": "newer product 84823",
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-008"]
+          },
+          {
+            "id": "matrix-g3-s72-stack-capacity-2",
+            "property": "stack_capacity",
+            "value": 113,
+            "unit": "kg",
+            "reported_equivalents": [
+              {
+                "value": 250,
+                "unit": "lb"
+              }
+            ],
+            "basis": "stack_capacity",
+            "conditions": [
+              "Older product 422 differs from newer product 84823; installed revision unresolved."
+            ],
+            "variant": "older product 422",
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-009"]
+          },
+          {
+            "id": "matrix-g3-s72-add-on-count-3",
+            "property": "add_on_count",
+            "value": 2,
+            "unit": "count",
+            "reported_equivalents": [],
+            "basis": "add_on_count",
+            "conditions": [],
+            "variant": "newer product 84823",
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-010"]
+          },
+          {
+            "id": "matrix-g3-s72-add-on-weight-each-4",
+            "property": "add_on_weight_each",
+            "value": 2.3,
+            "unit": "kg",
+            "reported_equivalents": [
+              {
+                "value": 5,
+                "unit": "lb"
+              }
+            ],
+            "basis": "add_on_weight_each",
+            "conditions": [],
+            "variant": "newer product 84823",
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-010"]
+          },
+          {
+            "id": "matrix-g3-s72-add-on-type-5",
+            "property": "add_on_type",
+            "value": "sliding",
+            "unit": null,
+            "reported_equivalents": [],
+            "basis": "add_on_type",
+            "conditions": [],
+            "variant": "newer product 84823",
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-010"]
+          },
+          {
+            "id": "matrix-g3-s72-starting-weight-6",
+            "property": "starting_weight",
+            "value": 4.5,
+            "unit": "kg",
+            "reported_equivalents": [],
+            "basis": "starting_weight",
+            "conditions": [
+              "Older German Rev4.0 sheet generic increment-weight panel. Not unloaded resistance or a verified minimum for newer revision."
+            ],
+            "variant": "older German Rev 4.0",
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-011"]
+          }
+        ],
+        "unknown": ["starting_resistance", "cable_travel_per_stack_travel"]
+      }
+    },
+    {
+      "id": "matrix-g3-s73",
+      "name": "Aura Prone Leg Curl",
+      "category": "machine",
+      "manufacturer": "Matrix",
+      "series": "Aura",
+      "model_family": "G3-S73",
+      "model_revision": null,
+      "identity_status": "athlete_identified_model",
+      "to_confirm": [
+        "installed revision and actual stack labels",
+        "complete load options and main increments",
+        "numerical pulley or mechanical ratio",
+        "unloaded resistance",
+        "Hevy recording convention"
+      ],
+      "research_note": "docs/research/matrix-aura-lower-body-equipment.md",
+      "kind": "setup",
+      "parent_equipment_id": null,
+      "specifications": {
+        "installed": [],
+        "published": [
+          {
+            "id": "matrix-g3-s73-stack-capacity-1",
+            "property": "stack_capacity",
+            "value": 91,
+            "unit": "kg",
+            "reported_equivalents": [
+              {
+                "value": 200,
+                "unit": "lb"
+              }
+            ],
+            "basis": "stack_capacity",
+            "conditions": [],
+            "variant": null,
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-008"]
+          },
+          {
+            "id": "matrix-g3-s73-add-on-count-2",
+            "property": "add_on_count",
+            "value": 3,
+            "unit": "count",
+            "reported_equivalents": [],
+            "basis": "add_on_count",
+            "conditions": ["Product84824 Taiwan sheet; English technical table."],
+            "variant": null,
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-012"]
+          },
+          {
+            "id": "matrix-g3-s73-add-on-weight-each-3",
+            "property": "add_on_weight_each",
+            "value": 1.1,
+            "unit": "kg",
+            "reported_equivalents": [
+              {
+                "value": 2.5,
+                "unit": "lb"
+              }
+            ],
+            "basis": "add_on_weight_each",
+            "conditions": ["Product84824 Taiwan sheet; English technical table."],
+            "variant": null,
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-012"]
+          },
+          {
+            "id": "matrix-g3-s73-add-on-type-4",
+            "property": "add_on_type",
+            "value": "sliding",
+            "unit": null,
+            "reported_equivalents": [],
+            "basis": "add_on_type",
+            "conditions": ["Product84824 Taiwan sheet; English technical table."],
+            "variant": null,
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-012"]
+          }
+        ],
+        "unknown": ["starting_resistance", "cable_travel_per_stack_travel"]
+      }
+    },
+    {
+      "id": "matrix-g3-s74",
+      "name": "Aura Hip Adductor",
+      "category": "machine",
+      "manufacturer": "Matrix",
+      "series": "Aura",
+      "model_family": "G3-S74",
+      "model_revision": null,
+      "identity_status": "athlete_identified_model",
+      "to_confirm": [
+        "installed revision and actual stack labels",
+        "complete load options and main increments",
+        "numerical pulley or mechanical ratio",
+        "unloaded resistance",
+        "Hevy recording convention",
+        "incremental weight count and amount"
+      ],
+      "research_note": "docs/research/matrix-aura-lower-body-equipment.md",
+      "kind": "setup",
+      "parent_equipment_id": null,
+      "specifications": {
+        "installed": [],
+        "published": [
+          {
+            "id": "matrix-g3-s74-stack-capacity-1",
+            "property": "stack_capacity",
+            "value": 100,
+            "unit": "kg",
+            "reported_equivalents": [
+              {
+                "value": 220,
+                "unit": "lb"
+              }
+            ],
+            "basis": "stack_capacity",
+            "conditions": [],
+            "variant": null,
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-013"]
+          }
+        ],
+        "unknown": ["starting_resistance", "cable_travel_per_stack_travel"]
+      }
+    },
+    {
+      "id": "matrix-g3-s75",
+      "name": "Aura Hip Abductor",
+      "category": "machine",
+      "manufacturer": "Matrix",
+      "series": "Aura",
+      "model_family": "G3-S75",
+      "model_revision": null,
+      "identity_status": "athlete_identified_model",
+      "to_confirm": [
+        "installed revision and actual stack labels",
+        "complete load options and main increments",
+        "numerical pulley or mechanical ratio",
+        "unloaded resistance",
+        "Hevy recording convention",
+        "incremental weight count and amount"
+      ],
+      "research_note": "docs/research/matrix-aura-lower-body-equipment.md",
+      "kind": "setup",
+      "parent_equipment_id": null,
+      "specifications": {
+        "installed": [],
+        "published": [
+          {
+            "id": "matrix-g3-s75-stack-capacity-1",
+            "property": "stack_capacity",
+            "value": 100,
+            "unit": "kg",
+            "reported_equivalents": [
+              {
+                "value": 220,
+                "unit": "lb"
+              }
+            ],
+            "basis": "stack_capacity",
+            "conditions": [],
+            "variant": null,
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-013"]
+          },
+          {
+            "id": "matrix-g3-s75-add-on-present-2",
+            "property": "add_on_present",
+            "value": true,
+            "unit": null,
+            "reported_equivalents": [],
+            "basis": "add_on_present",
+            "conditions": [],
+            "variant": null,
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-014"]
+          },
+          {
+            "id": "matrix-g3-s75-add-on-type-3",
+            "property": "add_on_type",
+            "value": "sliding",
+            "unit": null,
+            "reported_equivalents": [],
+            "basis": "add_on_type",
+            "conditions": [],
+            "variant": null,
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-014"]
+          },
+          {
+            "id": "matrix-g3-s75-add-on-count-4",
+            "property": "add_on_count",
+            "value": null,
+            "unit": "count",
+            "reported_equivalents": [],
+            "basis": "add_on_count",
+            "conditions": [],
+            "variant": null,
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-014"]
+          },
+          {
+            "id": "matrix-g3-s75-add-on-weight-each-5",
+            "property": "add_on_weight_each",
+            "value": null,
+            "unit": "lb",
+            "reported_equivalents": [],
+            "basis": "add_on_weight_each",
+            "conditions": [],
+            "variant": null,
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-014"]
+          }
+        ],
+        "unknown": ["starting_resistance", "cable_travel_per_stack_travel"]
+      }
+    },
+    {
+      "id": "matrix-g3-s77",
+      "name": "Aura Calf Press",
+      "category": "machine",
+      "manufacturer": "Matrix",
+      "series": "Aura",
+      "model_family": "G3-S77",
+      "model_revision": null,
+      "identity_status": "athlete_identified_model",
+      "to_confirm": [
+        "installed revision and actual stack labels",
+        "complete load options and main increments",
+        "numerical pulley or mechanical ratio",
+        "unloaded resistance",
+        "Hevy recording convention",
+        "incremental weight count and amount"
+      ],
+      "research_note": "docs/research/matrix-aura-lower-body-equipment.md",
+      "kind": "setup",
+      "parent_equipment_id": null,
+      "specifications": {
+        "installed": [],
+        "published": [
+          {
+            "id": "matrix-g3-s77-stack-capacity-1",
+            "property": "stack_capacity",
+            "value": 134,
+            "unit": "kg",
+            "reported_equivalents": [
+              {
+                "value": 295,
+                "unit": "lb"
+              }
+            ],
+            "basis": "stack_capacity",
+            "conditions": [],
+            "variant": null,
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-015"]
+          }
+        ],
+        "unknown": ["starting_resistance", "cable_travel_per_stack_travel"]
+      }
+    },
+    {
+      "id": "matrix-mg-pl14",
+      "name": "Magnum Incline Bench Press",
+      "category": "plate_loaded",
+      "manufacturer": "Matrix",
+      "series": "Magnum",
+      "model_family": "MG-PL14",
+      "model_revision": null,
+      "identity_status": "athlete_identified_model",
+      "to_confirm": [
+        "Installed model revision.",
+        "Whether maximum training weight includes starting resistance; per-horn limits not verified.",
+        "Hevy recording convention: per-side versus combined, and whether starting resistance is included.",
+        "Whether published 12 lb starting resistance is per arm or combined."
+      ],
+      "machine_kind": "independent_converging_plate_loaded_press",
+      "product_url": "https://uk.matrixfitness.com/eng/strength/plate-loaded/mg-pl14-incline-bench-press",
+      "research_note": "docs/research/matrix-magnum-equipment.md",
+      "kind": "setup",
+      "parent_equipment_id": null,
+      "specifications": {
+        "installed": [],
+        "published": [
+          {
+            "id": "matrix-mg-pl14-starting-resistance-1",
+            "property": "starting_resistance",
+            "value": 5.4,
+            "unit": "kg",
+            "reported_equivalents": [
+              {
+                "value": 12,
+                "unit": "lb"
+              }
+            ],
+            "basis": "manufacturer_stated_basis_not_fully_defined",
+            "conditions": [],
+            "variant": null,
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-016"]
+          },
+          {
+            "id": "matrix-mg-pl14-training-capacity-2",
+            "property": "training_capacity",
+            "value": 245,
+            "unit": "kg",
+            "reported_equivalents": [
+              {
+                "value": 540,
+                "unit": "lb"
+              }
+            ],
+            "basis": "manufacturer_maximum_training_weight",
+            "conditions": [],
+            "variant": null,
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-016"]
+          },
+          {
+            "id": "matrix-mg-pl14-features-3",
+            "property": "features",
+            "value": [
+              "Independent converging arms",
+              "Dual grip positions",
+              "Seat and back pad adjustment"
+            ],
+            "unit": null,
+            "reported_equivalents": [],
+            "basis": "features",
+            "conditions": [],
+            "variant": null,
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-016"]
+          }
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "matrix-mg-pl62",
+      "name": "Magnum Smith Machine",
+      "category": "plate_loaded",
+      "manufacturer": "Matrix",
+      "series": "Magnum",
+      "model_family": "MG-PL62",
+      "model_revision": null,
+      "identity_status": "athlete_identified_model",
+      "to_confirm": [
+        "Installed model revision.",
+        "Whether maximum training weight includes starting resistance; per-horn limits not verified.",
+        "Hevy recording convention: per-side versus combined, and whether starting resistance is included."
+      ],
+      "machine_kind": "counterbalanced_vertical_smith_machine",
+      "product_url": "https://uk.matrixfitness.com/eng/strength/plate-loaded/mg-pl62-smith-machine",
+      "research_note": "docs/research/matrix-magnum-equipment.md",
+      "kind": "setup",
+      "parent_equipment_id": null,
+      "specifications": {
+        "installed": [],
+        "published": [
+          {
+            "id": "matrix-mg-pl62-starting-resistance-1",
+            "property": "starting_resistance",
+            "value": 11.3,
+            "unit": "kg",
+            "reported_equivalents": [
+              {
+                "value": 25,
+                "unit": "lb"
+              }
+            ],
+            "basis": "starting_resistance",
+            "conditions": ["manufacturer_stated_basis_not_fully_defined"],
+            "variant": "Current UK product page; also 2016 Rev 1.5 manual",
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-017"]
+          },
+          {
+            "id": "matrix-mg-pl62-starting-resistance-2",
+            "property": "starting_resistance",
+            "value": 6.8,
+            "unit": "kg",
+            "reported_equivalents": [
+              {
+                "value": 15,
+                "unit": "lb"
+              }
+            ],
+            "basis": "starting_resistance",
+            "conditions": ["manufacturer_stated_basis_not_fully_defined"],
+            "variant": "February 2015 Rev 1.1 sell sheet",
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-018"]
+          },
+          {
+            "id": "matrix-mg-pl62-training-capacity-3",
+            "property": "training_capacity",
+            "value": 245,
+            "unit": "kg",
+            "reported_equivalents": [
+              {
+                "value": 540,
+                "unit": "lb"
+              }
+            ],
+            "basis": "manufacturer_maximum_training_weight",
+            "conditions": [],
+            "variant": null,
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-017"]
+          },
+          {
+            "id": "matrix-mg-pl62-angle-degrees-from-horizontal-4",
+            "property": "angle_degrees_from_horizontal",
+            "value": 90,
+            "unit": "degree",
+            "reported_equivalents": [],
+            "basis": "angle_degrees_from_horizontal",
+            "conditions": [],
+            "variant": null,
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-017"]
+          },
+          {
+            "id": "matrix-mg-pl62-counterbalanced-5",
+            "property": "counterbalanced",
+            "value": true,
+            "unit": null,
+            "reported_equivalents": [],
+            "basis": "counterbalanced",
+            "conditions": [],
+            "variant": null,
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-017"]
+          }
+        ],
+        "unknown": ["starting_resistance"]
+      }
+    },
+    {
+      "id": "matrix-mg-pl70",
+      "name": "Magnum 45-degree Leg Press",
+      "category": "plate_loaded",
+      "manufacturer": "Matrix",
+      "series": "Magnum",
+      "model_family": "MG-PL70",
+      "model_revision": null,
+      "identity_status": "athlete_identified_model",
+      "to_confirm": [
+        "Installed model revision.",
+        "Whether maximum training weight includes starting resistance; per-horn limits not verified.",
+        "Hevy recording convention: per-side versus combined, and whether starting resistance is included.",
+        "Whether manufacturer starting resistance denotes sled mass or equivalent force; do not apply an incline conversion without evidence."
+      ],
+      "machine_kind": "plate_loaded_inclined_sled",
+      "product_url": "https://uk.matrixfitness.com/eng/strength/plate-loaded/mg-pl70-45-degree-leg-press",
+      "research_note": "docs/research/matrix-magnum-equipment.md",
+      "kind": "setup",
+      "parent_equipment_id": null,
+      "specifications": {
+        "installed": [],
+        "published": [
+          {
+            "id": "matrix-mg-pl70-starting-resistance-1",
+            "property": "starting_resistance",
+            "value": 75.7,
+            "unit": "kg",
+            "reported_equivalents": [
+              {
+                "value": 167,
+                "unit": "lb"
+              }
+            ],
+            "basis": "manufacturer_stated_basis_not_fully_defined",
+            "conditions": [],
+            "variant": null,
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-019"]
+          },
+          {
+            "id": "matrix-mg-pl70-training-capacity-2",
+            "property": "training_capacity",
+            "value": 490,
+            "unit": "kg",
+            "reported_equivalents": [
+              {
+                "value": 1080,
+                "unit": "lb"
+              }
+            ],
+            "basis": "manufacturer_maximum_training_weight",
+            "conditions": [],
+            "variant": null,
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-019"]
+          },
+          {
+            "id": "matrix-mg-pl70-nominal-angle-degrees-from-horizontal-3",
+            "property": "nominal_angle_degrees_from_horizontal",
+            "value": 45,
+            "unit": "degree",
+            "reported_equivalents": [],
+            "basis": "nominal_angle_degrees_from_horizontal",
+            "conditions": [],
+            "variant": null,
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-019"]
+          },
+          {
+            "id": "matrix-mg-pl70-features-4",
+            "property": "features",
+            "value": [
+              "Adjustable bottom stops",
+              "Adjustable angle back pad",
+              "Linear bearings"
+            ],
+            "unit": null,
+            "reported_equivalents": [],
+            "basis": "features",
+            "conditions": [],
+            "variant": null,
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-019"]
+          }
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "matrix-vy-400-03",
+      "name": "Xult Perfect Squat",
+      "category": "plate_loaded",
+      "manufacturer": "Matrix",
+      "series": "Xult",
+      "model_family": "VY-400-03",
+      "model_revision": "03",
+      "identity_status": "athlete_identified_model",
+      "to_confirm": [
+        "Installed model/revision and labels.",
+        "How the selected load is entered in Hevy.",
+        "Whether recorded weight includes starting resistance."
+      ],
+      "manufacturer_name": "Varsity Perfect Squat",
+      "research_note": "docs/research/matrix-perfect-squat-equipment.md",
+      "sources": [
+        "https://images.jhtassets.com/f95229563e53a322b6455faf0af0b9502bb62acf/original/named/VarsityPerfectSquat%2B71685%2Beng%2Buk%2BProductSellSheet.pdf"
+      ],
+      "notes": [
+        "Athlete supplied Xult Perfect Squat; manufacturer documentation uses Varsity Perfect Squat for the same VY-400-03 model.",
+        "Adjustable starting position describes pad height, not starting resistance. Shipping weight is not exercise resistance."
+      ],
+      "kind": "setup",
+      "parent_equipment_id": null,
+      "specifications": {
+        "installed": [],
+        "published": [
+          {
+            "id": "matrix-vy-400-03-training-capacity-1",
+            "property": "training_capacity",
+            "value": 227,
+            "unit": "kg",
+            "reported_equivalents": [
+              {
+                "value": 500,
+                "unit": "lb"
+              }
+            ],
+            "basis": "Manufacturer training-weight specification; whether moving assembly is included is not stated.",
+            "conditions": [],
+            "variant": null,
+            "status": "installed_applicability_unconfirmed",
+            "evidence_ids": ["evidence-020"]
+          }
+        ],
+        "unknown": ["starting_resistance", "cable_travel_per_stack_travel"]
+      }
+    },
+    {
+      "id": "blk-box-utility-slam-balls",
+      "name": "BLK BOX Utility Slam Balls",
+      "category": "slam_ball",
+      "manufacturer": "BLK BOX",
+      "model_family": "Utility Slam Balls",
+      "product_url": "https://www.blkboxfitness.com/products/blk-box-utility-slam-balls?variant=39689863004223",
+      "identity_status": "athlete_confirmed",
+      "notes": ["Fixed-weight balls: each option is the labelled mass of one ball."],
+      "kind": "collection",
+      "parent_equipment_id": null,
+      "specifications": {
+        "installed": [],
+        "published": [],
+        "unknown": []
+      }
+    },
+    {
+      "id": "blk-box-power-bands",
+      "name": "BLK BOX Power Bands",
+      "category": "resistance_band",
+      "manufacturer": "BLK BOX",
+      "model_family": "Power Bands",
+      "product_url": "https://www.blkboxfitness.com/products/blk-box-power-bands?variant=39690619945023",
+      "identity_status": "athlete_confirmed",
+      "notes": [
+        "Resistance ranges are band ratings, not fixed selectable kilogram loads. Do not use their endpoints or midpoint as a performed load.",
+        "Bands may provide resistance or assistance depending on the exercise and setup. Record the band variant and setup when associating it with an exercise.",
+        "No force-versus-extension curve or reference extension was supplied."
+      ],
+      "kind": "collection",
+      "parent_equipment_id": null,
+      "specifications": {
+        "installed": [],
+        "published": [],
+        "unknown": []
+      }
+    },
+    {
+      "id": "blk-box-dog-sled",
+      "name": "BLK BOX Dog Sled",
+      "category": "sled",
+      "manufacturer": "BLK BOX",
+      "model_family": "Dog Sled",
+      "product_url": "https://www.blkboxfitness.com/products/blk-box-dog-sled",
+      "identity_status": "athlete_confirmed",
+      "notes": [
+        "Total loaded mass is the 32 kg unloaded sled plus added plates. This mass is not a measured pushing or pulling force.",
+        "Surface and push/pull setup affect resistance; retain these when comparing performance."
+      ],
+      "to_confirm": ["Surface and push/pull setup used for each exercise."],
+      "kind": "setup",
+      "parent_equipment_id": null,
+      "specifications": {
+        "installed": [
+          {
+            "id": "blk-box-dog-sled-unloaded-mass-1",
+            "property": "unloaded_mass",
+            "value": 32,
+            "unit": "kg",
+            "reported_equivalents": [],
+            "basis": "equipment_mass_before_added_plates",
+            "conditions": [],
+            "variant": null,
+            "status": "athlete_supplied_specification",
+            "evidence_ids": ["evidence-021", "evidence-022"]
+          }
+        ],
+        "published": [],
+        "unknown": []
+      }
+    },
+    {
+      "id": "gym-weight-plates",
+      "name": "Gym weight plates",
+      "category": "weight_plate",
+      "manufacturer": null,
+      "model_family": null,
+      "identity_status": "athlete_confirmed",
+      "notes": [
+        "Shared plate collection for plate-loaded equipment. Plate counts do not constrain load recommendations; machine limits and loading setup still apply."
+      ],
+      "kind": "resource",
+      "parent_equipment_id": null,
+      "specifications": {
+        "installed": [],
+        "published": [],
+        "unknown": []
+      },
+      "inventory": {
+        "kind": "fixed_weight",
+        "basis": "per_plate",
+        "options": [
+          {
+            "id": "gym-weight-plates-1p25-kg",
+            "label": {
+              "value": 1.25,
+              "unit": "kg"
+            },
+            "basis": "physical_mass",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-023", "evidence-024"]
+          },
+          {
+            "id": "gym-weight-plates-2p5-kg",
+            "label": {
+              "value": 2.5,
+              "unit": "kg"
+            },
+            "basis": "physical_mass",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-023", "evidence-024"]
+          },
+          {
+            "id": "gym-weight-plates-5-kg",
+            "label": {
+              "value": 5,
+              "unit": "kg"
+            },
+            "basis": "physical_mass",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-023", "evidence-024"]
+          },
+          {
+            "id": "gym-weight-plates-10-kg",
+            "label": {
+              "value": 10,
+              "unit": "kg"
+            },
+            "basis": "physical_mass",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-023", "evidence-024"]
+          },
+          {
+            "id": "gym-weight-plates-15-kg",
+            "label": {
+              "value": 15,
+              "unit": "kg"
+            },
+            "basis": "physical_mass",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-023", "evidence-024"]
+          },
+          {
+            "id": "gym-weight-plates-20-kg",
+            "label": {
+              "value": 20,
+              "unit": "kg"
+            },
+            "basis": "physical_mass",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-023", "evidence-024"]
+          },
+          {
+            "id": "gym-weight-plates-25-kg",
+            "label": {
+              "value": 25,
+              "unit": "kg"
+            },
+            "basis": "physical_mass",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-023", "evidence-024"]
+          }
+        ],
+        "availability": {
+          "options_complete": true,
+          "quantity_policy": "sufficient_for_load_recommendations",
+          "quantity_per_option": null,
+          "evidence_ids": ["evidence-023", "evidence-024"],
+          "note": "All listed denominations are available in sufficient quantities for load recommendations. Exact counts are not tracked."
+        }
+      }
+    }
+  ],
+  "load_profiles": [
+    {
+      "id": "matrix-aura-five-stack-1-crossover-load-v1",
+      "equipment_setup_id": "matrix-aura-five-stack-1-crossover",
+      "version": 1,
+      "supersedes_id": null,
+      "loading_kind": "selectorized",
+      "configuration": {
+        "components": [],
+        "execution": {
+          "available_columns": 2,
+          "used_columns": null,
+          "individual_column_identifiers": null
+        }
+      },
+      "recording": {
+        "unit": "kg",
+        "basis": "per_cable",
+        "includes_equipment_base": null,
+        "load_meaning": "resistance",
+        "mapping_status": "confirmed",
+        "mapping": {
+          "kind": "lb_to_kg",
+          "rounding_increment_kg": 0.5
+        },
+        "evidence_ids": ["evidence-pulley-sequences-confirmed-20260907"],
+        "note": "Athlete-confirmed pulley sequence and rounded logged kg; no further pulley-ratio adjustment to recorded weights."
+      },
+      "selection_rules": {
+        "kind": "selectorized",
+        "options": [
+          {
+            "id": "matrix-aura-five-stack-1-crossover-lb-5",
+            "label": {
+              "value": 5,
+              "unit": "lb"
+            },
+            "basis": "nominal_resistance_per_cable",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-pulley-sequences-confirmed-20260907"]
+          },
+          {
+            "id": "matrix-aura-five-stack-1-crossover-lb-10",
+            "label": {
+              "value": 10,
+              "unit": "lb"
+            },
+            "basis": "nominal_resistance_per_cable",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-pulley-sequences-confirmed-20260907"]
+          },
+          {
+            "id": "matrix-aura-five-stack-1-crossover-lb-15",
+            "label": {
+              "value": 15,
+              "unit": "lb"
+            },
+            "basis": "nominal_resistance_per_cable",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-pulley-sequences-confirmed-20260907"]
+          },
+          {
+            "id": "matrix-aura-five-stack-1-crossover-lb-20",
+            "label": {
+              "value": 20,
+              "unit": "lb"
+            },
+            "basis": "nominal_resistance_per_cable",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-pulley-sequences-confirmed-20260907"]
+          },
+          {
+            "id": "matrix-aura-five-stack-1-crossover-lb-25",
+            "label": {
+              "value": 25,
+              "unit": "lb"
+            },
+            "basis": "nominal_resistance_per_cable",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-pulley-sequences-confirmed-20260907"]
+          },
+          {
+            "id": "matrix-aura-five-stack-1-crossover-lb-30",
+            "label": {
+              "value": 30,
+              "unit": "lb"
+            },
+            "basis": "nominal_resistance_per_cable",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-pulley-sequences-confirmed-20260907"]
+          },
+          {
+            "id": "matrix-aura-five-stack-1-crossover-lb-35",
+            "label": {
+              "value": 35,
+              "unit": "lb"
+            },
+            "basis": "nominal_resistance_per_cable",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-pulley-sequences-confirmed-20260907"]
+          },
+          {
+            "id": "matrix-aura-five-stack-1-crossover-lb-40",
+            "label": {
+              "value": 40,
+              "unit": "lb"
+            },
+            "basis": "nominal_resistance_per_cable",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-pulley-sequences-confirmed-20260907"]
+          },
+          {
+            "id": "matrix-aura-five-stack-1-crossover-lb-45",
+            "label": {
+              "value": 45,
+              "unit": "lb"
+            },
+            "basis": "nominal_resistance_per_cable",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-pulley-sequences-confirmed-20260907"]
+          },
+          {
+            "id": "matrix-aura-five-stack-1-crossover-lb-50",
+            "label": {
+              "value": 50,
+              "unit": "lb"
+            },
+            "basis": "nominal_resistance_per_cable",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-pulley-sequences-confirmed-20260907"]
+          },
+          {
+            "id": "matrix-aura-five-stack-1-crossover-lb-55",
+            "label": {
+              "value": 55,
+              "unit": "lb"
+            },
+            "basis": "nominal_resistance_per_cable",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-pulley-sequences-confirmed-20260907"]
+          },
+          {
+            "id": "matrix-aura-five-stack-1-crossover-lb-60",
+            "label": {
+              "value": 60,
+              "unit": "lb"
+            },
+            "basis": "nominal_resistance_per_cable",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-pulley-sequences-confirmed-20260907"]
+          },
+          {
+            "id": "matrix-aura-five-stack-1-crossover-lb-65",
+            "label": {
+              "value": 65,
+              "unit": "lb"
+            },
+            "basis": "nominal_resistance_per_cable",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-pulley-sequences-confirmed-20260907"]
+          },
+          {
+            "id": "matrix-aura-five-stack-1-crossover-lb-70",
+            "label": {
+              "value": 70,
+              "unit": "lb"
+            },
+            "basis": "nominal_resistance_per_cable",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-pulley-sequences-confirmed-20260907"]
+          },
+          {
+            "id": "matrix-aura-five-stack-1-crossover-lb-75",
+            "label": {
+              "value": 75,
+              "unit": "lb"
+            },
+            "basis": "nominal_resistance_per_cable",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-pulley-sequences-confirmed-20260907"]
+          },
+          {
+            "id": "matrix-aura-five-stack-1-crossover-lb-80",
+            "label": {
+              "value": 80,
+              "unit": "lb"
+            },
+            "basis": "nominal_resistance_per_cable",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-pulley-sequences-confirmed-20260907"]
+          },
+          {
+            "id": "matrix-aura-five-stack-1-crossover-lb-85",
+            "label": {
+              "value": 85,
+              "unit": "lb"
+            },
+            "basis": "nominal_resistance_per_cable",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-pulley-sequences-confirmed-20260907"]
+          },
+          {
+            "id": "matrix-aura-five-stack-1-crossover-lb-90",
+            "label": {
+              "value": 90,
+              "unit": "lb"
+            },
+            "basis": "nominal_resistance_per_cable",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-pulley-sequences-confirmed-20260907"]
+          },
+          {
+            "id": "matrix-aura-five-stack-1-crossover-lb-95",
+            "label": {
+              "value": 95,
+              "unit": "lb"
+            },
+            "basis": "nominal_resistance_per_cable",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-pulley-sequences-confirmed-20260907"]
+          },
+          {
+            "id": "matrix-aura-five-stack-1-crossover-lb-100",
+            "label": {
+              "value": 100,
+              "unit": "lb"
+            },
+            "basis": "nominal_resistance_per_cable",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-pulley-sequences-confirmed-20260907"]
+          }
+        ],
+        "minimum_selection": null,
+        "maximum_selection": {
+          "quantity": {
+            "value": 100,
+            "unit": "lb"
+          },
+          "status": "confirmed",
+          "evidence_ids": ["evidence-pulley-sequences-confirmed-20260907"]
+        },
+        "increment_evidence": [
+          {
+            "quantity": {
+              "value": 5,
+              "unit": "lb"
+            },
+            "status": "athlete_reported",
+            "scope": "Confirmed main sequence; no additional load options inferred.",
+            "evidence_ids": ["evidence-pulley-sequences-confirmed-20260907"]
+          }
+        ],
+        "installed_add_ons": [],
+        "add_ons_complete": false,
+        "label_basis": "nominal_resistance_per_cable"
+      },
+      "availability": {
+        "options_complete": false,
+        "quantity_policy": "unknown",
+        "quantity_per_option": null,
+        "evidence_ids": ["evidence-pulley-sequences-confirmed-20260907"],
+        "note": "Main sequence confirmed. Options enumerate positive 5 lb steps through 100 lb; separate add-ons have not been specified."
+      },
+      "notes": [
+        "Main load sequence confirmed by the Athlete on 2026-09-07. Physical stack specifications remain distinct from logged load options."
+      ]
+    },
+    {
+      "id": "matrix-aura-functional-trainer-1-cables-load-v1",
+      "equipment_setup_id": "matrix-aura-functional-trainer-1-cables",
+      "version": 1,
+      "supersedes_id": null,
+      "loading_kind": "selectorized",
+      "configuration": {
+        "components": [],
+        "execution": {
+          "available_columns": 2,
+          "used_columns": null,
+          "individual_column_identifiers": null
+        }
+      },
+      "recording": {
+        "unit": "kg",
+        "basis": "per_cable",
+        "includes_equipment_base": null,
+        "load_meaning": "resistance",
+        "mapping_status": "confirmed",
+        "mapping": {
+          "kind": "lb_to_kg",
+          "rounding_increment_kg": 0.5
+        },
+        "evidence_ids": ["evidence-pulley-sequences-confirmed-20260907"],
+        "note": "Athlete-confirmed pulley sequence and rounded logged kg; no further pulley-ratio adjustment to recorded weights."
+      },
+      "selection_rules": {
+        "kind": "selectorized",
+        "options": [
+          {
+            "id": "matrix-aura-functional-trainer-1-cables-lb-2-5",
+            "label": {
+              "value": 2.5,
+              "unit": "lb"
+            },
+            "basis": "nominal_resistance_per_cable",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-pulley-sequences-confirmed-20260907"]
+          },
+          {
+            "id": "matrix-aura-functional-trainer-1-cables-lb-7-5",
+            "label": {
+              "value": 7.5,
+              "unit": "lb"
+            },
+            "basis": "nominal_resistance_per_cable",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-pulley-sequences-confirmed-20260907"]
+          },
+          {
+            "id": "matrix-aura-functional-trainer-1-cables-lb-12-5",
+            "label": {
+              "value": 12.5,
+              "unit": "lb"
+            },
+            "basis": "nominal_resistance_per_cable",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-pulley-sequences-confirmed-20260907"]
+          },
+          {
+            "id": "matrix-aura-functional-trainer-1-cables-lb-17-5",
+            "label": {
+              "value": 17.5,
+              "unit": "lb"
+            },
+            "basis": "nominal_resistance_per_cable",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-pulley-sequences-confirmed-20260907"]
+          },
+          {
+            "id": "matrix-aura-functional-trainer-1-cables-lb-22-5",
+            "label": {
+              "value": 22.5,
+              "unit": "lb"
+            },
+            "basis": "nominal_resistance_per_cable",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-pulley-sequences-confirmed-20260907"]
+          },
+          {
+            "id": "matrix-aura-functional-trainer-1-cables-lb-27-5",
+            "label": {
+              "value": 27.5,
+              "unit": "lb"
+            },
+            "basis": "nominal_resistance_per_cable",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-pulley-sequences-confirmed-20260907"]
+          },
+          {
+            "id": "matrix-aura-functional-trainer-1-cables-lb-32-5",
+            "label": {
+              "value": 32.5,
+              "unit": "lb"
+            },
+            "basis": "nominal_resistance_per_cable",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-pulley-sequences-confirmed-20260907"]
+          },
+          {
+            "id": "matrix-aura-functional-trainer-1-cables-lb-37-5",
+            "label": {
+              "value": 37.5,
+              "unit": "lb"
+            },
+            "basis": "nominal_resistance_per_cable",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-pulley-sequences-confirmed-20260907"]
+          },
+          {
+            "id": "matrix-aura-functional-trainer-1-cables-lb-42-5",
+            "label": {
+              "value": 42.5,
+              "unit": "lb"
+            },
+            "basis": "nominal_resistance_per_cable",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-pulley-sequences-confirmed-20260907"]
+          },
+          {
+            "id": "matrix-aura-functional-trainer-1-cables-lb-47-5",
+            "label": {
+              "value": 47.5,
+              "unit": "lb"
+            },
+            "basis": "nominal_resistance_per_cable",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-pulley-sequences-confirmed-20260907"]
+          },
+          {
+            "id": "matrix-aura-functional-trainer-1-cables-lb-52-5",
+            "label": {
+              "value": 52.5,
+              "unit": "lb"
+            },
+            "basis": "nominal_resistance_per_cable",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-pulley-sequences-confirmed-20260907"]
+          },
+          {
+            "id": "matrix-aura-functional-trainer-1-cables-lb-57-5",
+            "label": {
+              "value": 57.5,
+              "unit": "lb"
+            },
+            "basis": "nominal_resistance_per_cable",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-pulley-sequences-confirmed-20260907"]
+          },
+          {
+            "id": "matrix-aura-functional-trainer-1-cables-lb-62-5",
+            "label": {
+              "value": 62.5,
+              "unit": "lb"
+            },
+            "basis": "nominal_resistance_per_cable",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-pulley-sequences-confirmed-20260907"]
+          },
+          {
+            "id": "matrix-aura-functional-trainer-1-cables-lb-67-5",
+            "label": {
+              "value": 67.5,
+              "unit": "lb"
+            },
+            "basis": "nominal_resistance_per_cable",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-pulley-sequences-confirmed-20260907"]
+          },
+          {
+            "id": "matrix-aura-functional-trainer-1-cables-lb-72-5",
+            "label": {
+              "value": 72.5,
+              "unit": "lb"
+            },
+            "basis": "nominal_resistance_per_cable",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-pulley-sequences-confirmed-20260907"]
+          }
+        ],
+        "minimum_selection": {
+          "quantity": {
+            "value": 2.5,
+            "unit": "lb"
+          },
+          "status": "confirmed",
+          "evidence_ids": ["evidence-pulley-sequences-confirmed-20260907"]
+        },
+        "maximum_selection": null,
+        "increment_evidence": [
+          {
+            "quantity": {
+              "value": 5,
+              "unit": "lb"
+            },
+            "status": "athlete_reported",
+            "scope": "Confirmed main sequence; no additional load options inferred.",
+            "evidence_ids": ["evidence-pulley-sequences-confirmed-20260907"]
+          }
+        ],
+        "installed_add_ons": [],
+        "add_ons_complete": false,
+        "label_basis": "nominal_resistance_per_cable"
+      },
+      "availability": {
+        "options_complete": false,
+        "quantity_policy": "unknown",
+        "quantity_per_option": null,
+        "evidence_ids": ["evidence-pulley-sequences-confirmed-20260907"],
+        "note": "Sequence starts at 2.5 lb in 5 lb steps. Listed through 72.5 lb, the range common to published 300/400 configurations; installed maximum remains unspecified."
+      },
+      "notes": [
+        "Main load sequence confirmed by the Athlete on 2026-09-07. Physical stack specifications remain distinct from logged load options."
+      ]
+    },
+    {
+      "id": "gym-dumbbells-load-v1",
+      "equipment_setup_id": "gym-dumbbells",
+      "version": 1,
+      "supersedes_id": null,
+      "loading_kind": "fixed_weight",
+      "configuration": {
+        "components": [],
+        "execution": null
+      },
+      "recording": {
+        "unit": "kg",
+        "basis": null,
+        "includes_equipment_base": null,
+        "load_meaning": "resistance",
+        "mapping_status": "unconfirmed",
+        "mapping": null,
+        "evidence_ids": ["evidence-028"]
+      },
+      "selection_rules": {
+        "kind": "fixed_weight",
+        "source_collections": [
+          {
+            "minimum": 1,
+            "maximum": 10,
+            "increment": 1
+          },
+          {
+            "minimum": 5,
+            "maximum": 20,
+            "increment": 2.5
+          },
+          {
+            "minimum": 6,
+            "maximum": 50,
+            "increment": 2
+          }
+        ],
+        "combination": "sorted_union",
+        "options": [
+          {
+            "id": "gym-dumbbells-1p0-kg",
+            "label": {
+              "value": 1.0,
+              "unit": "kg"
+            },
+            "basis": "physical_mass",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-029"]
+          },
+          {
+            "id": "gym-dumbbells-2p0-kg",
+            "label": {
+              "value": 2.0,
+              "unit": "kg"
+            },
+            "basis": "physical_mass",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-029"]
+          },
+          {
+            "id": "gym-dumbbells-3p0-kg",
+            "label": {
+              "value": 3.0,
+              "unit": "kg"
+            },
+            "basis": "physical_mass",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-029"]
+          },
+          {
+            "id": "gym-dumbbells-4p0-kg",
+            "label": {
+              "value": 4.0,
+              "unit": "kg"
+            },
+            "basis": "physical_mass",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-029"]
+          },
+          {
+            "id": "gym-dumbbells-5p0-kg",
+            "label": {
+              "value": 5.0,
+              "unit": "kg"
+            },
+            "basis": "physical_mass",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-029"]
+          },
+          {
+            "id": "gym-dumbbells-6p0-kg",
+            "label": {
+              "value": 6.0,
+              "unit": "kg"
+            },
+            "basis": "physical_mass",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-029"]
+          },
+          {
+            "id": "gym-dumbbells-7p0-kg",
+            "label": {
+              "value": 7.0,
+              "unit": "kg"
+            },
+            "basis": "physical_mass",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-029"]
+          },
+          {
+            "id": "gym-dumbbells-7p5-kg",
+            "label": {
+              "value": 7.5,
+              "unit": "kg"
+            },
+            "basis": "physical_mass",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-029"]
+          },
+          {
+            "id": "gym-dumbbells-8p0-kg",
+            "label": {
+              "value": 8.0,
+              "unit": "kg"
+            },
+            "basis": "physical_mass",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-029"]
+          },
+          {
+            "id": "gym-dumbbells-9p0-kg",
+            "label": {
+              "value": 9.0,
+              "unit": "kg"
+            },
+            "basis": "physical_mass",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-029"]
+          },
+          {
+            "id": "gym-dumbbells-10p0-kg",
+            "label": {
+              "value": 10.0,
+              "unit": "kg"
+            },
+            "basis": "physical_mass",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-029"]
+          },
+          {
+            "id": "gym-dumbbells-12p0-kg",
+            "label": {
+              "value": 12.0,
+              "unit": "kg"
+            },
+            "basis": "physical_mass",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-029"]
+          },
+          {
+            "id": "gym-dumbbells-12p5-kg",
+            "label": {
+              "value": 12.5,
+              "unit": "kg"
+            },
+            "basis": "physical_mass",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-029"]
+          },
+          {
+            "id": "gym-dumbbells-14p0-kg",
+            "label": {
+              "value": 14.0,
+              "unit": "kg"
+            },
+            "basis": "physical_mass",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-029"]
+          },
+          {
+            "id": "gym-dumbbells-15p0-kg",
+            "label": {
+              "value": 15.0,
+              "unit": "kg"
+            },
+            "basis": "physical_mass",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-029"]
+          },
+          {
+            "id": "gym-dumbbells-16p0-kg",
+            "label": {
+              "value": 16.0,
+              "unit": "kg"
+            },
+            "basis": "physical_mass",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-029"]
+          },
+          {
+            "id": "gym-dumbbells-17p5-kg",
+            "label": {
+              "value": 17.5,
+              "unit": "kg"
+            },
+            "basis": "physical_mass",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-029"]
+          },
+          {
+            "id": "gym-dumbbells-18p0-kg",
+            "label": {
+              "value": 18.0,
+              "unit": "kg"
+            },
+            "basis": "physical_mass",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-029"]
+          },
+          {
+            "id": "gym-dumbbells-20p0-kg",
+            "label": {
+              "value": 20.0,
+              "unit": "kg"
+            },
+            "basis": "physical_mass",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-029"]
+          },
+          {
+            "id": "gym-dumbbells-22p0-kg",
+            "label": {
+              "value": 22.0,
+              "unit": "kg"
+            },
+            "basis": "physical_mass",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-029"]
+          },
+          {
+            "id": "gym-dumbbells-24p0-kg",
+            "label": {
+              "value": 24.0,
+              "unit": "kg"
+            },
+            "basis": "physical_mass",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-029"]
+          },
+          {
+            "id": "gym-dumbbells-26p0-kg",
+            "label": {
+              "value": 26.0,
+              "unit": "kg"
+            },
+            "basis": "physical_mass",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-029"]
+          },
+          {
+            "id": "gym-dumbbells-28p0-kg",
+            "label": {
+              "value": 28.0,
+              "unit": "kg"
+            },
+            "basis": "physical_mass",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-029"]
+          },
+          {
+            "id": "gym-dumbbells-30p0-kg",
+            "label": {
+              "value": 30.0,
+              "unit": "kg"
+            },
+            "basis": "physical_mass",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-029"]
+          },
+          {
+            "id": "gym-dumbbells-32p0-kg",
+            "label": {
+              "value": 32.0,
+              "unit": "kg"
+            },
+            "basis": "physical_mass",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-029"]
+          },
+          {
+            "id": "gym-dumbbells-34p0-kg",
+            "label": {
+              "value": 34.0,
+              "unit": "kg"
+            },
+            "basis": "physical_mass",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-029"]
+          },
+          {
+            "id": "gym-dumbbells-36p0-kg",
+            "label": {
+              "value": 36.0,
+              "unit": "kg"
+            },
+            "basis": "physical_mass",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-029"]
+          },
+          {
+            "id": "gym-dumbbells-38p0-kg",
+            "label": {
+              "value": 38.0,
+              "unit": "kg"
+            },
+            "basis": "physical_mass",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-029"]
+          },
+          {
+            "id": "gym-dumbbells-40p0-kg",
+            "label": {
+              "value": 40.0,
+              "unit": "kg"
+            },
+            "basis": "physical_mass",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-029"]
+          },
+          {
+            "id": "gym-dumbbells-42p0-kg",
+            "label": {
+              "value": 42.0,
+              "unit": "kg"
+            },
+            "basis": "physical_mass",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-029"]
+          },
+          {
+            "id": "gym-dumbbells-44p0-kg",
+            "label": {
+              "value": 44.0,
+              "unit": "kg"
+            },
+            "basis": "physical_mass",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-029"]
+          },
+          {
+            "id": "gym-dumbbells-46p0-kg",
+            "label": {
+              "value": 46.0,
+              "unit": "kg"
+            },
+            "basis": "physical_mass",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-029"]
+          },
+          {
+            "id": "gym-dumbbells-48p0-kg",
+            "label": {
+              "value": 48.0,
+              "unit": "kg"
+            },
+            "basis": "physical_mass",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-029"]
+          },
+          {
+            "id": "gym-dumbbells-50p0-kg",
+            "label": {
+              "value": 50.0,
+              "unit": "kg"
+            },
+            "basis": "physical_mass",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-029"]
+          }
+        ],
+        "selection_basis": "per_dumbbell"
+      },
+      "availability": {
+        "options_complete": true,
+        "quantity_policy": "unknown",
+        "quantity_per_option": null,
+        "evidence_ids": ["evidence-029"]
+      },
+      "notes": []
+    },
+    {
+      "id": "leg-extension-old-load-v1",
+      "equipment_setup_id": "leg-extension-old",
+      "version": 1,
+      "supersedes_id": null,
+      "loading_kind": "selectorized",
+      "configuration": {
+        "components": [],
+        "execution": null
+      },
+      "recording": {
+        "unit": "kg",
+        "basis": null,
+        "includes_equipment_base": null,
+        "load_meaning": "resistance",
+        "mapping_status": "unconfirmed",
+        "mapping": null,
+        "evidence_ids": ["evidence-028"]
+      },
+      "selection_rules": {
+        "kind": "selectorized",
+        "options": [],
+        "minimum_selection": null,
+        "maximum_selection": null,
+        "increment_evidence": [
+          {
+            "quantity": {
+              "value": 10,
+              "unit": "lb"
+            },
+            "status": "athlete_reported",
+            "scope": "Main labels; full sequence and add-ons unconfirmed.",
+            "evidence_ids": ["evidence-030"]
+          }
+        ],
+        "installed_add_ons": [],
+        "add_ons_complete": false
+      },
+      "availability": {
+        "options_complete": false,
+        "quantity_policy": "unknown",
+        "quantity_per_option": null,
+        "evidence_ids": ["evidence-030"],
+        "note": "Starting load, full sequence and installed equipment identity remain unknown."
+      },
+      "notes": [
+        "Published stack capacity and add-ons are evidence, not confirmation of installed selectable options."
+      ]
+    },
+    {
+      "id": "leg-extension-new-load-v1",
+      "equipment_setup_id": "leg-extension-new",
+      "version": 1,
+      "supersedes_id": null,
+      "loading_kind": "selectorized",
+      "configuration": {
+        "components": [],
+        "execution": null
+      },
+      "recording": {
+        "unit": "kg",
+        "basis": null,
+        "includes_equipment_base": null,
+        "load_meaning": "resistance",
+        "mapping_status": "unconfirmed",
+        "mapping": null,
+        "evidence_ids": ["evidence-031"],
+        "note": "Confirm how stack labels and any engaged sliders map to the weight entered in Hevy."
+      },
+      "selection_rules": {
+        "kind": "selectorized",
+        "options": [
+          {
+            "id": "leg-extension-new-10-lb",
+            "label": {
+              "value": 10,
+              "unit": "lb"
+            },
+            "basis": "labelled_load",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-032"]
+          },
+          {
+            "id": "leg-extension-new-25-lb",
+            "label": {
+              "value": 25,
+              "unit": "lb"
+            },
+            "basis": "labelled_load",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-032"]
+          },
+          {
+            "id": "leg-extension-new-40-lb",
+            "label": {
+              "value": 40,
+              "unit": "lb"
+            },
+            "basis": "labelled_load",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-032"]
+          }
+        ],
+        "minimum_selection": {
+          "quantity": {
+            "value": 10,
+            "unit": "lb"
+          },
+          "status": "confirmed",
+          "evidence_ids": ["evidence-032"]
+        },
+        "maximum_selection": {
+          "quantity": {
+            "value": 250,
+            "unit": "lb"
+          },
+          "status": "candidate",
+          "evidence_ids": ["evidence-033"]
+        },
+        "increment_evidence": [
+          {
+            "quantity": {
+              "value": 15,
+              "unit": "lb"
+            },
+            "status": "confirmed_partial_sequence",
+            "scope": "10 to 25 to 40 lb main labels only",
+            "evidence_ids": ["evidence-032"]
+          }
+        ],
+        "installed_add_ons": [],
+        "add_ons_complete": false
+      },
+      "availability": {
+        "options_complete": false,
+        "quantity_policy": "unknown",
+        "quantity_per_option": null,
+        "evidence_ids": ["evidence-032"],
+        "note": "Main-stack labels only. The 10, 25, 40 lb start is confirmed; 250 lb is the likely main-stack maximum. Intermediate options have not all been checked. Add-on sliders are separate."
+      },
+      "notes": [
+        "Published stack capacity and add-ons are evidence, not confirmation of installed selectable options."
+      ]
+    },
+    {
+      "id": "matrix-g3-s33-load-v1",
+      "equipment_setup_id": "matrix-g3-s33",
+      "version": 1,
+      "supersedes_id": null,
+      "loading_kind": "selectorized",
+      "configuration": {
+        "components": [],
+        "execution": null
+      },
+      "recording": {
+        "unit": "kg",
+        "basis": null,
+        "includes_equipment_base": null,
+        "load_meaning": "resistance",
+        "mapping_status": "unconfirmed",
+        "mapping": null,
+        "evidence_ids": ["evidence-028"]
+      },
+      "selection_rules": {
+        "kind": "selectorized",
+        "options": [],
+        "minimum_selection": null,
+        "maximum_selection": null,
+        "increment_evidence": [],
+        "installed_add_ons": [],
+        "add_ons_complete": false
+      },
+      "availability": {
+        "options_complete": false,
+        "quantity_policy": "unknown",
+        "quantity_per_option": null,
+        "evidence_ids": ["evidence-034"]
+      },
+      "notes": [
+        "Published stack capacity and add-ons are evidence, not confirmation of installed selectable options."
+      ]
+    },
+    {
+      "id": "matrix-g3-s34-load-v1",
+      "equipment_setup_id": "matrix-g3-s34",
+      "version": 1,
+      "supersedes_id": null,
+      "loading_kind": "selectorized",
+      "configuration": {
+        "components": [],
+        "execution": null
+      },
+      "recording": {
+        "unit": "kg",
+        "basis": null,
+        "includes_equipment_base": null,
+        "load_meaning": "resistance",
+        "mapping_status": "unconfirmed",
+        "mapping": null,
+        "evidence_ids": ["evidence-028"]
+      },
+      "selection_rules": {
+        "kind": "selectorized",
+        "options": [],
+        "minimum_selection": null,
+        "maximum_selection": null,
+        "increment_evidence": [],
+        "installed_add_ons": [],
+        "add_ons_complete": false
+      },
+      "availability": {
+        "options_complete": false,
+        "quantity_policy": "unknown",
+        "quantity_per_option": null,
+        "evidence_ids": ["evidence-034"]
+      },
+      "notes": [
+        "Published stack capacity and add-ons are evidence, not confirmation of installed selectable options."
+      ]
+    },
+    {
+      "id": "matrix-g3-s40-load-v1",
+      "equipment_setup_id": "matrix-g3-s40",
+      "version": 1,
+      "supersedes_id": null,
+      "loading_kind": "selectorized",
+      "configuration": {
+        "components": [],
+        "execution": null
+      },
+      "recording": {
+        "unit": "kg",
+        "basis": null,
+        "includes_equipment_base": null,
+        "load_meaning": "resistance",
+        "mapping_status": "unconfirmed",
+        "mapping": null,
+        "evidence_ids": ["evidence-028"]
+      },
+      "selection_rules": {
+        "kind": "selectorized",
+        "options": [],
+        "minimum_selection": null,
+        "maximum_selection": null,
+        "increment_evidence": [],
+        "installed_add_ons": [],
+        "add_ons_complete": false
+      },
+      "availability": {
+        "options_complete": false,
+        "quantity_policy": "unknown",
+        "quantity_per_option": null,
+        "evidence_ids": ["evidence-034"]
+      },
+      "notes": [
+        "Published stack capacity and add-ons are evidence, not confirmation of installed selectable options."
+      ]
+    },
+    {
+      "id": "matrix-g3-s60-load-v1",
+      "equipment_setup_id": "matrix-g3-s60",
+      "version": 1,
+      "supersedes_id": null,
+      "loading_kind": "selectorized",
+      "configuration": {
+        "components": [],
+        "execution": null
+      },
+      "recording": {
+        "unit": "kg",
+        "basis": null,
+        "includes_equipment_base": null,
+        "load_meaning": "assistance",
+        "mapping_status": "unconfirmed",
+        "mapping": null,
+        "evidence_ids": ["evidence-028"]
+      },
+      "selection_rules": {
+        "kind": "selectorized",
+        "options": [],
+        "minimum_selection": null,
+        "maximum_selection": null,
+        "increment_evidence": [],
+        "installed_add_ons": [],
+        "add_ons_complete": false
+      },
+      "availability": {
+        "options_complete": false,
+        "quantity_policy": "unknown",
+        "quantity_per_option": null,
+        "evidence_ids": ["evidence-034"]
+      },
+      "notes": [
+        "Published stack capacity and add-ons are evidence, not confirmation of installed selectable options."
+      ]
+    },
+    {
+      "id": "matrix-g3-s70-load-v1",
+      "equipment_setup_id": "matrix-g3-s70",
+      "version": 1,
+      "supersedes_id": null,
+      "loading_kind": "selectorized",
+      "configuration": {
+        "components": [],
+        "execution": null
+      },
+      "recording": {
+        "unit": "kg",
+        "basis": null,
+        "includes_equipment_base": null,
+        "load_meaning": "resistance",
+        "mapping_status": "unconfirmed",
+        "mapping": null,
+        "evidence_ids": ["evidence-028"]
+      },
+      "selection_rules": {
+        "kind": "selectorized",
+        "options": [],
+        "minimum_selection": null,
+        "maximum_selection": null,
+        "increment_evidence": [],
+        "installed_add_ons": [],
+        "add_ons_complete": false
+      },
+      "availability": {
+        "options_complete": false,
+        "quantity_policy": "unknown",
+        "quantity_per_option": null,
+        "evidence_ids": ["evidence-035"]
+      },
+      "notes": [
+        "Published stack capacity and add-ons are evidence, not confirmation of installed selectable options."
+      ]
+    },
+    {
+      "id": "matrix-g3-s72-load-v1",
+      "equipment_setup_id": "matrix-g3-s72",
+      "version": 1,
+      "supersedes_id": null,
+      "loading_kind": "selectorized",
+      "configuration": {
+        "components": [],
+        "execution": null
+      },
+      "recording": {
+        "unit": "kg",
+        "basis": null,
+        "includes_equipment_base": null,
+        "load_meaning": "resistance",
+        "mapping_status": "unconfirmed",
+        "mapping": null,
+        "evidence_ids": ["evidence-028"]
+      },
+      "selection_rules": {
+        "kind": "selectorized",
+        "options": [],
+        "minimum_selection": null,
+        "maximum_selection": null,
+        "increment_evidence": [],
+        "installed_add_ons": [],
+        "add_ons_complete": false
+      },
+      "availability": {
+        "options_complete": false,
+        "quantity_policy": "unknown",
+        "quantity_per_option": null,
+        "evidence_ids": ["evidence-035"]
+      },
+      "notes": [
+        "Published stack capacity and add-ons are evidence, not confirmation of installed selectable options."
+      ]
+    },
+    {
+      "id": "matrix-g3-s73-load-v1",
+      "equipment_setup_id": "matrix-g3-s73",
+      "version": 1,
+      "supersedes_id": null,
+      "loading_kind": "selectorized",
+      "configuration": {
+        "components": [],
+        "execution": null
+      },
+      "recording": {
+        "unit": "kg",
+        "basis": null,
+        "includes_equipment_base": null,
+        "load_meaning": "resistance",
+        "mapping_status": "unconfirmed",
+        "mapping": null,
+        "evidence_ids": ["evidence-028"]
+      },
+      "selection_rules": {
+        "kind": "selectorized",
+        "options": [],
+        "minimum_selection": null,
+        "maximum_selection": null,
+        "increment_evidence": [],
+        "installed_add_ons": [],
+        "add_ons_complete": false
+      },
+      "availability": {
+        "options_complete": false,
+        "quantity_policy": "unknown",
+        "quantity_per_option": null,
+        "evidence_ids": ["evidence-035"]
+      },
+      "notes": [
+        "Published stack capacity and add-ons are evidence, not confirmation of installed selectable options."
+      ]
+    },
+    {
+      "id": "matrix-g3-s74-load-v1",
+      "equipment_setup_id": "matrix-g3-s74",
+      "version": 1,
+      "supersedes_id": null,
+      "loading_kind": "selectorized",
+      "configuration": {
+        "components": [],
+        "execution": null
+      },
+      "recording": {
+        "unit": "kg",
+        "basis": null,
+        "includes_equipment_base": null,
+        "load_meaning": "resistance",
+        "mapping_status": "unconfirmed",
+        "mapping": null,
+        "evidence_ids": ["evidence-028"]
+      },
+      "selection_rules": {
+        "kind": "selectorized",
+        "options": [],
+        "minimum_selection": null,
+        "maximum_selection": null,
+        "increment_evidence": [],
+        "installed_add_ons": [],
+        "add_ons_complete": false
+      },
+      "availability": {
+        "options_complete": false,
+        "quantity_policy": "unknown",
+        "quantity_per_option": null,
+        "evidence_ids": ["evidence-035"]
+      },
+      "notes": [
+        "Published stack capacity and add-ons are evidence, not confirmation of installed selectable options."
+      ]
+    },
+    {
+      "id": "matrix-g3-s75-load-v1",
+      "equipment_setup_id": "matrix-g3-s75",
+      "version": 1,
+      "supersedes_id": null,
+      "loading_kind": "selectorized",
+      "configuration": {
+        "components": [],
+        "execution": null
+      },
+      "recording": {
+        "unit": "kg",
+        "basis": null,
+        "includes_equipment_base": null,
+        "load_meaning": "resistance",
+        "mapping_status": "unconfirmed",
+        "mapping": null,
+        "evidence_ids": ["evidence-028"]
+      },
+      "selection_rules": {
+        "kind": "selectorized",
+        "options": [],
+        "minimum_selection": null,
+        "maximum_selection": null,
+        "increment_evidence": [],
+        "installed_add_ons": [],
+        "add_ons_complete": false
+      },
+      "availability": {
+        "options_complete": false,
+        "quantity_policy": "unknown",
+        "quantity_per_option": null,
+        "evidence_ids": ["evidence-035"]
+      },
+      "notes": [
+        "Published stack capacity and add-ons are evidence, not confirmation of installed selectable options."
+      ]
+    },
+    {
+      "id": "matrix-g3-s77-load-v1",
+      "equipment_setup_id": "matrix-g3-s77",
+      "version": 1,
+      "supersedes_id": null,
+      "loading_kind": "selectorized",
+      "configuration": {
+        "components": [],
+        "execution": null
+      },
+      "recording": {
+        "unit": "kg",
+        "basis": null,
+        "includes_equipment_base": null,
+        "load_meaning": "resistance",
+        "mapping_status": "unconfirmed",
+        "mapping": null,
+        "evidence_ids": ["evidence-028"]
+      },
+      "selection_rules": {
+        "kind": "selectorized",
+        "options": [],
+        "minimum_selection": null,
+        "maximum_selection": null,
+        "increment_evidence": [],
+        "installed_add_ons": [],
+        "add_ons_complete": false
+      },
+      "availability": {
+        "options_complete": false,
+        "quantity_policy": "unknown",
+        "quantity_per_option": null,
+        "evidence_ids": ["evidence-035"]
+      },
+      "notes": [
+        "Published stack capacity and add-ons are evidence, not confirmation of installed selectable options."
+      ]
+    },
+    {
+      "id": "matrix-mg-pl14-load-v1",
+      "equipment_setup_id": "matrix-mg-pl14",
+      "version": 1,
+      "supersedes_id": null,
+      "loading_kind": "plate_loaded",
+      "configuration": {
+        "components": [
+          {
+            "role": "added_plates",
+            "equipment_id": "gym-weight-plates"
+          }
+        ],
+        "execution": null
+      },
+      "recording": {
+        "unit": "kg",
+        "basis": null,
+        "includes_equipment_base": null,
+        "load_meaning": "resistance",
+        "mapping_status": "unconfirmed",
+        "mapping": null,
+        "evidence_ids": ["evidence-028"]
+      },
+      "selection_rules": {
+        "kind": "plate_loaded",
+        "plate_inventory_id": "gym-weight-plates",
+        "loading_arrangement": null,
+        "base_quantity_reference": null,
+        "base_applicability_status": "unconfirmed",
+        "confirmed_limits": []
+      },
+      "availability": {
+        "options_complete": false,
+        "quantity_policy": "from_plate_inventory",
+        "quantity_per_option": null,
+        "evidence_ids": ["evidence-036"]
+      },
+      "notes": [
+        "Generate combinations only for a confirmed loading arrangement and within applicable machine limits. Plate quantities are governed by the shared inventory.",
+        "Published starting-resistance and capacity claims remain in equipment specifications until installed applicability and basis are resolved."
+      ]
+    },
+    {
+      "id": "matrix-mg-pl62-load-v1",
+      "equipment_setup_id": "matrix-mg-pl62",
+      "version": 1,
+      "supersedes_id": null,
+      "loading_kind": "plate_loaded",
+      "configuration": {
+        "components": [
+          {
+            "role": "added_plates",
+            "equipment_id": "gym-weight-plates"
+          }
+        ],
+        "execution": null
+      },
+      "recording": {
+        "unit": "kg",
+        "basis": null,
+        "includes_equipment_base": null,
+        "load_meaning": "resistance",
+        "mapping_status": "unconfirmed",
+        "mapping": null,
+        "evidence_ids": ["evidence-028"]
+      },
+      "selection_rules": {
+        "kind": "plate_loaded",
+        "plate_inventory_id": "gym-weight-plates",
+        "loading_arrangement": null,
+        "base_quantity_reference": null,
+        "base_applicability_status": "unconfirmed",
+        "confirmed_limits": []
+      },
+      "availability": {
+        "options_complete": false,
+        "quantity_policy": "from_plate_inventory",
+        "quantity_per_option": null,
+        "evidence_ids": ["evidence-037"]
+      },
+      "notes": [
+        "Generate combinations only for a confirmed loading arrangement and within applicable machine limits. Plate quantities are governed by the shared inventory.",
+        "Published starting-resistance and capacity claims remain in equipment specifications until installed applicability and basis are resolved."
+      ]
+    },
+    {
+      "id": "matrix-mg-pl70-load-v1",
+      "equipment_setup_id": "matrix-mg-pl70",
+      "version": 1,
+      "supersedes_id": null,
+      "loading_kind": "plate_loaded",
+      "configuration": {
+        "components": [
+          {
+            "role": "added_plates",
+            "equipment_id": "gym-weight-plates"
+          }
+        ],
+        "execution": null
+      },
+      "recording": {
+        "unit": "kg",
+        "basis": null,
+        "includes_equipment_base": null,
+        "load_meaning": "resistance",
+        "mapping_status": "unconfirmed",
+        "mapping": null,
+        "evidence_ids": ["evidence-028"]
+      },
+      "selection_rules": {
+        "kind": "plate_loaded",
+        "plate_inventory_id": "gym-weight-plates",
+        "loading_arrangement": null,
+        "base_quantity_reference": null,
+        "base_applicability_status": "unconfirmed",
+        "confirmed_limits": []
+      },
+      "availability": {
+        "options_complete": false,
+        "quantity_policy": "from_plate_inventory",
+        "quantity_per_option": null,
+        "evidence_ids": ["evidence-038"]
+      },
+      "notes": [
+        "Generate combinations only for a confirmed loading arrangement and within applicable machine limits. Plate quantities are governed by the shared inventory.",
+        "Published starting-resistance and capacity claims remain in equipment specifications until installed applicability and basis are resolved."
+      ]
+    },
+    {
+      "id": "matrix-vy-400-03-load-v1",
+      "equipment_setup_id": "matrix-vy-400-03",
+      "version": 1,
+      "supersedes_id": null,
+      "loading_kind": "plate_loaded",
+      "configuration": {
+        "components": [
+          {
+            "role": "added_plates",
+            "equipment_id": "gym-weight-plates"
+          }
+        ],
+        "execution": null
+      },
+      "recording": {
+        "unit": "kg",
+        "basis": null,
+        "includes_equipment_base": null,
+        "load_meaning": "resistance",
+        "mapping_status": "unconfirmed",
+        "mapping": null,
+        "evidence_ids": ["evidence-028"]
+      },
+      "selection_rules": {
+        "kind": "plate_loaded",
+        "plate_inventory_id": "gym-weight-plates",
+        "loading_arrangement": null,
+        "base_quantity_reference": null,
+        "base_applicability_status": "unconfirmed",
+        "confirmed_limits": []
+      },
+      "availability": {
+        "options_complete": false,
+        "quantity_policy": "from_plate_inventory",
+        "quantity_per_option": null,
+        "evidence_ids": ["evidence-039"]
+      },
+      "notes": [
+        "Generate combinations only for a confirmed loading arrangement and within applicable machine limits. Plate quantities are governed by the shared inventory.",
+        "Published starting-resistance and capacity claims remain in equipment specifications until installed applicability and basis are resolved."
+      ]
+    },
+    {
+      "id": "blk-box-utility-slam-balls-load-v1",
+      "equipment_setup_id": "blk-box-utility-slam-balls",
+      "version": 1,
+      "supersedes_id": null,
+      "loading_kind": "fixed_weight",
+      "configuration": {
+        "components": [],
+        "execution": null
+      },
+      "recording": {
+        "unit": "kg",
+        "basis": null,
+        "includes_equipment_base": null,
+        "load_meaning": "resistance",
+        "mapping_status": "unconfirmed",
+        "mapping": null,
+        "evidence_ids": ["evidence-028"]
+      },
+      "selection_rules": {
+        "kind": "fixed_weight",
+        "options": [
+          {
+            "id": "blk-box-utility-slam-balls-3-kg",
+            "label": {
+              "value": 3,
+              "unit": "kg"
+            },
+            "basis": "physical_mass",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-040", "evidence-041"]
+          },
+          {
+            "id": "blk-box-utility-slam-balls-6-kg",
+            "label": {
+              "value": 6,
+              "unit": "kg"
+            },
+            "basis": "physical_mass",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-040", "evidence-041"]
+          },
+          {
+            "id": "blk-box-utility-slam-balls-9-kg",
+            "label": {
+              "value": 9,
+              "unit": "kg"
+            },
+            "basis": "physical_mass",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-040", "evidence-041"]
+          },
+          {
+            "id": "blk-box-utility-slam-balls-12-kg",
+            "label": {
+              "value": 12,
+              "unit": "kg"
+            },
+            "basis": "physical_mass",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-040", "evidence-041"]
+          },
+          {
+            "id": "blk-box-utility-slam-balls-15-kg",
+            "label": {
+              "value": 15,
+              "unit": "kg"
+            },
+            "basis": "physical_mass",
+            "status": "confirmed",
+            "evidence_ids": ["evidence-040", "evidence-041"]
+          }
+        ],
+        "selection_basis": "per_ball"
+      },
+      "availability": {
+        "options_complete": true,
+        "quantity_policy": "unknown",
+        "quantity_per_option": null,
+        "evidence_ids": ["evidence-040", "evidence-041"],
+        "note": "Completeness refers to available weight categories; quantities at each weight are unknown."
+      },
+      "notes": []
+    },
+    {
+      "id": "blk-box-power-bands-load-v1",
+      "equipment_setup_id": "blk-box-power-bands",
+      "version": 1,
+      "supersedes_id": null,
+      "loading_kind": "elastic",
+      "configuration": {
+        "components": [],
+        "execution": null
+      },
+      "recording": {
+        "unit": "kg",
+        "basis": null,
+        "includes_equipment_base": null,
+        "load_meaning": "exercise_dependent",
+        "mapping_status": "unconfirmed",
+        "mapping": null,
+        "evidence_ids": ["evidence-028"]
+      },
+      "selection_rules": {
+        "kind": "elastic",
+        "variants": [
+          {
+            "id": "blk-box-power-band-red",
+            "colour": "red",
+            "dimensions": {
+              "length": {
+                "value": 1040,
+                "unit": "mm"
+              },
+              "width": {
+                "value": 13,
+                "unit": "mm"
+              }
+            },
+            "resistance_range": {
+              "minimum": {
+                "value": 4,
+                "unit": "kg"
+              },
+              "maximum": {
+                "value": 18,
+                "unit": "kg"
+              },
+              "basis": "published_rating_supplied_by_athlete",
+              "conditions": {
+                "extension_reference": null
+              },
+              "evidence_ids": ["evidence-042", "evidence-043"]
+            },
+            "quantity": null,
+            "availability_status": "confirmed"
+          },
+          {
+            "id": "blk-box-power-band-black",
+            "colour": "black",
+            "dimensions": {
+              "length": {
+                "value": 1040,
+                "unit": "mm"
+              },
+              "width": {
+                "value": 20,
+                "unit": "mm"
+              }
+            },
+            "resistance_range": {
+              "minimum": {
+                "value": 7,
+                "unit": "kg"
+              },
+              "maximum": {
+                "value": 25,
+                "unit": "kg"
+              },
+              "basis": "published_rating_supplied_by_athlete",
+              "conditions": {
+                "extension_reference": null
+              },
+              "evidence_ids": ["evidence-042", "evidence-043"]
+            },
+            "quantity": null,
+            "availability_status": "confirmed"
+          },
+          {
+            "id": "blk-box-power-band-purple",
+            "colour": "purple",
+            "dimensions": {
+              "length": {
+                "value": 1040,
+                "unit": "mm"
+              },
+              "width": {
+                "value": 29,
+                "unit": "mm"
+              }
+            },
+            "resistance_range": {
+              "minimum": {
+                "value": 12,
+                "unit": "kg"
+              },
+              "maximum": {
+                "value": 37,
+                "unit": "kg"
+              },
+              "basis": "published_rating_supplied_by_athlete",
+              "conditions": {
+                "extension_reference": null
+              },
+              "evidence_ids": ["evidence-042", "evidence-043"]
+            },
+            "quantity": null,
+            "availability_status": "confirmed"
+          },
+          {
+            "id": "blk-box-power-band-green",
+            "colour": "green",
+            "dimensions": {
+              "length": {
+                "value": 1040,
+                "unit": "mm"
+              },
+              "width": {
+                "value": 45,
+                "unit": "mm"
+              }
+            },
+            "resistance_range": {
+              "minimum": {
+                "value": 22,
+                "unit": "kg"
+              },
+              "maximum": {
+                "value": 57,
+                "unit": "kg"
+              },
+              "basis": "published_rating_supplied_by_athlete",
+              "conditions": {
+                "extension_reference": null
+              },
+              "evidence_ids": ["evidence-042", "evidence-043"]
+            },
+            "quantity": null,
+            "availability_status": "confirmed"
+          }
+        ],
+        "force_extension_curve": null
+      },
+      "availability": {
+        "options_complete": true,
+        "quantity_policy": "unknown",
+        "quantity_per_option": null,
+        "evidence_ids": ["evidence-042", "evidence-043"],
+        "note": "Completeness covers the four athlete-listed colours; quantities and any additional variants are unknown."
+      },
+      "notes": [
+        "Band choice does not establish a scalar kilogram load or a universal progression step."
+      ]
+    },
+    {
+      "id": "blk-box-dog-sled-load-v1",
+      "equipment_setup_id": "blk-box-dog-sled",
+      "version": 1,
+      "supersedes_id": null,
+      "loading_kind": "plate_loaded",
+      "configuration": {
+        "components": [
+          {
+            "role": "added_plates",
+            "equipment_id": "gym-weight-plates"
+          }
+        ],
+        "execution": null
+      },
+      "recording": {
+        "unit": "kg",
+        "basis": "combined",
+        "includes_equipment_base": true,
+        "load_meaning": "resistance",
+        "mapping_status": "confirmed",
+        "mapping": {
+          "kind": "base_plus_added_mass",
+          "base_quantity_reference": "blk-box-dog-sled-unloaded-mass-1"
+        },
+        "evidence_ids": ["evidence-044"],
+        "note": "Use 32 kg plus added plates going forward. Preserve historical Hevy values; do not apply a blanket 0.5 kg correction.",
+        "historical_uncertainties": [
+          {
+            "status": "athlete_recollection",
+            "possible_assumed_base_mass": {
+              "value": 32.5,
+              "unit": "kg"
+            },
+            "affected_sessions": null,
+            "note": "Athlete thinks some entries used 32.5 kg for the sled instead of its stated 32 kg. Such entries may be 0.5 kg higher for the same added plates; affected sessions are unknown."
+          }
+        ]
+      },
+      "selection_rules": {
+        "kind": "plate_loaded",
+        "plate_inventory_id": "gym-weight-plates",
+        "loading_arrangement": null,
+        "base_quantity_reference": "blk-box-dog-sled-unloaded-mass-1",
+        "base_applicability_status": "confirmed",
+        "confirmed_limits": []
+      },
+      "availability": {
+        "options_complete": false,
+        "quantity_policy": "from_plate_inventory",
+        "quantity_per_option": null,
+        "evidence_ids": ["evidence-045"]
+      },
+      "notes": [
+        "Generate combinations only for a confirmed loading arrangement and within applicable machine limits. Plate quantities are governed by the shared inventory."
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "evidence-001",
+      "reference": "https://matrixfitness.gr/wp-content/uploads/2024/05/MX24_BROCHURE_INT-strength-digital-sngl_v1-compressed.pdf#page=79",
+      "source_status": "manufacturer_specification",
+      "note": null
+    },
+    {
+      "id": "evidence-002",
+      "reference": "https://uk.matrixfitness.com/eng/strength/multi-station/g3-msft3-functional-trainer",
+      "source_status": "manufacturer_specification",
+      "note": null
+    },
+    {
+      "id": "evidence-003",
+      "reference": "https://images.jhtassets.com/e8532502bceb34662b5f4fbb14892058c19c03b4/original/named/AuraLegExtension%2B84822%2Btur%2Btr%2BrnSatSayfasbykbask.pdf",
+      "source_status": "manufacturer_specification_installed_revision_unconfirmed",
+      "note": "Manufacturer G3-S71 sheet lists a 250 lb stack, two 5 lb sliders and 260 lb maximum training load. These are published load specifications, not measured resistance at the shin pad."
+    },
+    {
+      "id": "evidence-004",
+      "reference": "https://content.johnsonfit.com/inc/uploaded_media/3a6f7d14828107dfad02e594f22f9182/sell_sheet/07ad9b9600d80d95336d2b45e3d1257a.pdf",
+      "source_status": "manufacturer_specification",
+      "note": "Starting position refers to the movement setting, not the starting weight. Athlete-specific settings remain unknown."
+    },
+    {
+      "id": "evidence-005",
+      "reference": "https://images.jhtassets.com/b9a9e50e21aa01098733735178b6923802f9138e/original/named/strength-brochure.pdf",
+      "source_status": "manufacturer_documented_not_unit_verified",
+      "note": null
+    },
+    {
+      "id": "evidence-006",
+      "reference": "https://images.jhtassets.com/064ddb8b451b2b31f999c627dfee3986c5d7ef62/original/named/AuraDipChinAssist%2B419%2Beng%2Bus%2B.pdf",
+      "source_status": "manufacturer_documented_not_unit_verified",
+      "note": null
+    },
+    {
+      "id": "evidence-007",
+      "reference": "https://matrixfitness.gr/wp-content/uploads/2026/01/edit-MX25_BROCHURE_INT-strength-digital-sngl_v1-web-compressed-compressed.pdf#page=66",
+      "source_status": "manufacturer_documented_not_unit_verified",
+      "note": null
+    },
+    {
+      "id": "evidence-008",
+      "reference": "https://matrixfitness.gr/wp-content/uploads/2026/01/edit-MX25_BROCHURE_INT-strength-digital-sngl_v1-web-compressed-compressed.pdf#page=67",
+      "source_status": "manufacturer_documented_not_unit_verified",
+      "note": null
+    },
+    {
+      "id": "evidence-009",
+      "reference": "https://images.jhtassets.com/e4a296afde514fa9e29576619c6e1b7153fe0eea/original/named/AuraSeatedLegCurl%2B422%2Ben%2Bus%2BProductSellSheet.pdf",
+      "source_status": "manufacturer_documented_not_unit_verified",
+      "note": "Older product 422 differs from newer product 84823; installed revision unresolved."
+    },
+    {
+      "id": "evidence-010",
+      "reference": "https://images.jhtassets.com/1b531e7b6448cadda116c93d6053a7521965a167/original/named/AuraSeatedLegCurl%2B84823%2Beng%2Bus%2BProductSellSheet.pdf",
+      "source_status": "manufacturer_documented_not_unit_verified",
+      "note": null
+    },
+    {
+      "id": "evidence-011",
+      "reference": "https://content.johnsonfit.com/inc/uploaded_media/963017818fc8d4cf806008b7afc406e0/sell_sheet/2cc2d14d94044970a95ae268a1dcdcb0.pdf",
+      "source_status": "manufacturer_documented_not_unit_verified",
+      "note": "Older German Rev4.0 sheet generic increment-weight panel. Not unloaded resistance or a verified minimum for newer revision."
+    },
+    {
+      "id": "evidence-012",
+      "reference": "https://images.jhtassets.com/3a0acb23c30df651dc8e237026550e1b7c67d35a/original/named/AuraProneLegCurl%2B84824%2Bzht%2Btw%2B.pdf",
+      "source_status": "manufacturer_documented_not_unit_verified",
+      "note": "Product84824 Taiwan sheet; English technical table."
+    },
+    {
+      "id": "evidence-013",
+      "reference": "https://matrixfitness.gr/wp-content/uploads/2026/01/edit-MX25_BROCHURE_INT-strength-digital-sngl_v1-web-compressed-compressed.pdf#page=68",
+      "source_status": "manufacturer_documented_not_unit_verified",
+      "note": null
+    },
+    {
+      "id": "evidence-014",
+      "reference": "https://content.johnsonfit.com/inc/uploaded_media/63851347515934d7e345a4c6959fe958/sell_sheet/4396925045de43ec71669d1fc1867f06.pdf",
+      "source_status": "manufacturer_documented_not_unit_verified",
+      "note": null
+    },
+    {
+      "id": "evidence-015",
+      "reference": "https://matrixfitness.gr/wp-content/uploads/2026/01/edit-MX25_BROCHURE_INT-strength-digital-sngl_v1-web-compressed-compressed.pdf#page=69",
+      "source_status": "manufacturer_documented_not_unit_verified",
+      "note": null
+    },
+    {
+      "id": "evidence-016",
+      "reference": "https://uk.matrixfitness.com/eng/strength/plate-loaded/mg-pl14-incline-bench-press",
+      "source_status": null,
+      "note": null
+    },
+    {
+      "id": "evidence-017",
+      "reference": "https://uk.matrixfitness.com/eng/strength/plate-loaded/mg-pl62-smith-machine",
+      "source_status": null,
+      "note": null
+    },
+    {
+      "id": "evidence-018",
+      "reference": "https://productload.johnsonfit.com/inc/uploaded_media/dd3e42349f842bf03485b54c1b8a3e9f/owners_guide/46423472d08bb46f49eeea8394128e40.pdf",
+      "source_status": null,
+      "note": null
+    },
+    {
+      "id": "evidence-019",
+      "reference": "https://uk.matrixfitness.com/eng/strength/plate-loaded/mg-pl70-45-degree-leg-press",
+      "source_status": null,
+      "note": null
+    },
+    {
+      "id": "evidence-020",
+      "reference": "https://images.jhtassets.com/9d36026ac8254e37985268cbaa7f8fc1cf5c0516/original/named/VarsityPerfectSquat%2B71685%2Bdan%2Bdk%2BProduktsalgsark.pdf",
+      "source_status": null,
+      "note": null
+    },
+    {
+      "id": "evidence-021",
+      "reference": "Athlete supplied product weight on 2026-09-06.",
+      "source_status": "published_specification_supplied_by_athlete",
+      "note": null
+    },
+    {
+      "id": "evidence-022",
+      "reference": "https://www.blkboxfitness.com/products/blk-box-dog-sled",
+      "source_status": "published_specification_supplied_by_athlete",
+      "note": null
+    },
+    {
+      "id": "evidence-023",
+      "reference": "Athlete supplied available plate denominations on 2026-09-06; kilograms follow the ongoing gym inventory context.",
+      "source_status": "athlete_confirmed_denominations_and_sufficient_quantities",
+      "note": "All listed denominations are available in sufficient quantities for load recommendations. Exact counts are not tracked."
+    },
+    {
+      "id": "evidence-024",
+      "reference": "Athlete confirmed on 2026-09-06 that enough plates are available that counts need not constrain load calculations.",
+      "source_status": "athlete_confirmed_denominations_and_sufficient_quantities",
+      "note": "All listed denominations are available in sufficient quantities for load recommendations. Exact counts are not tracked."
+    },
+    {
+      "id": "evidence-025",
+      "reference": "Equipment inventory discussion, 2026-09-06.",
+      "source_status": null,
+      "note": "Per-cable versus combined recording has not been confirmed."
+    },
+    {
+      "id": "evidence-026",
+      "reference": "Equipment inventory discussion, 2026-09-06.",
+      "source_status": "athlete_recollection_supported_by_inference",
+      "note": "Athlete tentatively recalled 100 lb per side in 5 lb steps. Exact decals and endpoints have not been checked."
+    },
+    {
+      "id": "evidence-027",
+      "reference": "docs/research/matrix-aura-g3-ms50-equipment.md",
+      "source_status": "inferred_for_twenty_pound_plate_configuration",
+      "note": "Candidate starting setting, not unloaded resistance. Manufacturer manuals describe different plate configurations across revisions; the installed variant and actual labels remain unknown."
+    },
+    {
+      "id": "evidence-028",
+      "reference": "Equipment inventory discussion, 2026-09-06.",
+      "source_status": null,
+      "note": null
+    },
+    {
+      "id": "evidence-029",
+      "reference": "CONTEXT.md",
+      "source_status": "athlete_confirmed",
+      "note": null
+    },
+    {
+      "id": "evidence-030",
+      "reference": "Athlete clarified on 2026-09-06 that the pictured 10 lb main-stack increments belonged to the old machine.",
+      "source_status": "athlete_reported_product_image",
+      "note": "Starting load, full sequence and installed equipment identity remain unknown."
+    },
+    {
+      "id": "evidence-031",
+      "reference": "Equipment inventory discussion, 2026-09-06.",
+      "source_status": null,
+      "note": "Confirm how stack labels and any engaged sliders map to the weight entered in Hevy."
+    },
+    {
+      "id": "evidence-032",
+      "reference": "Athlete corrected the identification on 2026-09-06: the new machine starts at 10, 25, 40 lb.",
+      "source_status": "athlete_confirmed_partial_sequence",
+      "note": "Main-stack labels only. The 10, 25, 40 lb start is confirmed; 250 lb is the likely main-stack maximum. Intermediate options have not all been checked. Add-on sliders are separate."
+    },
+    {
+      "id": "evidence-033",
+      "reference": "Athlete said on 2026-09-06 that 250 lb sounds about right; manufacturer sheets specify a 250 lb main stack.",
+      "source_status": "athlete_tentative_confirmation_supported_by_manufacturer_specification",
+      "note": null
+    },
+    {
+      "id": "evidence-034",
+      "reference": "docs/research/matrix-aura-upper-body-equipment.md",
+      "source_status": "awaiting_gym_inventory",
+      "note": null
+    },
+    {
+      "id": "evidence-035",
+      "reference": "docs/research/matrix-aura-lower-body-equipment.md",
+      "source_status": "awaiting_gym_inventory",
+      "note": null
+    },
+    {
+      "id": "evidence-036",
+      "reference": "https://uk.matrixfitness.com/eng/strength/plate-loaded/mg-pl14-incline-bench-press",
+      "source_status": "plate_denominations_known_load_options_unconfirmed",
+      "note": null
+    },
+    {
+      "id": "evidence-037",
+      "reference": "https://uk.matrixfitness.com/eng/strength/plate-loaded/mg-pl62-smith-machine",
+      "source_status": "plate_denominations_known_load_options_unconfirmed",
+      "note": null
+    },
+    {
+      "id": "evidence-038",
+      "reference": "https://uk.matrixfitness.com/eng/strength/plate-loaded/mg-pl70-45-degree-leg-press",
+      "source_status": "plate_denominations_known_load_options_unconfirmed",
+      "note": null
+    },
+    {
+      "id": "evidence-039",
+      "reference": "docs/research/matrix-perfect-squat-equipment.md",
+      "source_status": "plate_denominations_known_load_options_unconfirmed",
+      "note": null
+    },
+    {
+      "id": "evidence-040",
+      "reference": "https://www.blkboxfitness.com/products/blk-box-utility-slam-balls",
+      "source_status": "athlete_confirmed_full_manufacturer_range",
+      "note": "Completeness refers to available weight categories; quantities at each weight are unknown."
+    },
+    {
+      "id": "evidence-041",
+      "reference": "Athlete confirmed on 2026-09-06 that the gym has these in all weight categories.",
+      "source_status": "athlete_confirmed_full_manufacturer_range",
+      "note": "Completeness refers to available weight categories; quantities at each weight are unknown."
+    },
+    {
+      "id": "evidence-042",
+      "reference": "Athlete supplied the product specifications and confirmed all four listed bands are available on 2026-09-06.",
+      "source_status": "athlete_confirmed_listed_variants",
+      "note": "Completeness covers the four athlete-listed colours; quantities and any additional variants are unknown."
+    },
+    {
+      "id": "evidence-043",
+      "reference": "https://www.blkboxfitness.com/products/blk-box-power-bands?variant=39690619945023",
+      "source_status": "athlete_confirmed_listed_variants",
+      "note": "Completeness covers the four athlete-listed colours; quantities and any additional variants are unknown."
+    },
+    {
+      "id": "evidence-044",
+      "reference": "Athlete confirmed on 2026-09-06 that Hevy entries include the sled weight.",
+      "source_status": "athlete_confirmed",
+      "note": "Use 32 kg plus added plates going forward. Preserve historical Hevy values; do not apply a blanket 0.5 kg correction."
+    },
+    {
+      "id": "evidence-045",
+      "reference": "https://www.blkboxfitness.com/products/blk-box-dog-sled",
+      "source_status": "plate_denominations_known_load_options_unconfirmed",
+      "note": null
+    },
+    {
+      "id": "evidence-pulley-sequences-confirmed-20260907",
+      "reference": "Athlete confirmation, 2026-09-07. Both pulley sequences confirmed; Thursday MS24 upright-row value corrected from 33 to 34 kg.",
+      "source_status": "athlete_confirmation",
+      "note": "MS24 uses whole 5 lb steps to 100 lb; functional trainer uses 2.5 + 5n lb. Logged kg rounded to nearest 0.5 kg. Functional trainer maximum and variant remain unspecified."
+    }
+  ]
+}
