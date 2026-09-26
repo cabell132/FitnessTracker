@@ -7,7 +7,6 @@ from fitness_tracker.database.config import get_database_url
 
 def test_from_env_reports_all_missing_required_vars(monkeypatch: pytest.MonkeyPatch) -> None:
     """Missing required settings are reported together at startup."""
-    monkeypatch.setattr("fitness_tracker.config.load_dotenv", lambda: None)
     for name in Config.required_env_vars():
         monkeypatch.delenv(name, raising=False)
 
@@ -24,7 +23,6 @@ def test_database_url_defaults_to_env_without_full_config_validation(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Database-only commands can read DATABASE_URL without requiring all credentials."""
-    monkeypatch.setattr("fitness_tracker.database.config.load_dotenv", lambda: None)
     for name in Config.required_env_vars():
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("DATABASE_URL", "sqlite:///from-env.db")

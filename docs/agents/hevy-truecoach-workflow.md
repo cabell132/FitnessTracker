@@ -31,8 +31,8 @@ Workout is a completed training session.
 `SyncService.run()` executes one full sync in this order:
 
 1. Attempt the configured Concept2 source import, then import Apple Health
-   metrics and workouts into the local tracker. Concept2 source import alone
-   does not reconcile new matches.
+   metrics and workouts and primary-profile VeSync scale readings into the local
+   tracker. Concept2 source import alone does not reconcile new matches.
 2. Fetch recent True Coach Workouts from the True Coach API.
 3. Persist those True Coach Workouts and Workout Items locally.
 4. Read the Hevy workout-events checkpoint.
@@ -43,7 +43,8 @@ Workout is a completed training session.
    warnings or blockers write review artifacts without mutating True Coach.
 8. Write the new Hevy source watermark checkpoint after successfully processing
    the returned Hevy events.
-9. Push tracker assessment metrics to True Coach assessments.
+9. Push tracker assessment metrics and missing VeSync scale weights to True
+   Coach assessments.
 10. Fetch recent True Coach Workouts again.
 11. Persist the fresh True Coach snapshot again.
 12. Find True Coach Workouts due today or earlier.
@@ -70,7 +71,9 @@ on these directional responsibilities:
   Workouts, applies strict-safe result updates through the review/apply path,
   and marks the True Coach Workout completed only when the result workflow
   decides it is safe.
-- Tracker to True Coach pushes local metric rows into True Coach assessments.
+- Tracker to True Coach pushes local metric rows and missing VeSync scale weights into
+  True Coach assessments. Scale weights match existing chart entries by London date
+  and kilogram value before posting.
 - True Coach to Hevy converts due True Coach Workouts into Hevy Routines.
 
 ## Hevy Workout import and Result sync

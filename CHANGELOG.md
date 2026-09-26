@@ -1,6 +1,25 @@
 # CHANGELOG
 
+<!-- markdownlint-disable MD024 -->
+
 <!-- version list -->
+
+## v1.7.0 (2026-09-26)
+
+### Chores
+
+- Remove semgrep sloppylint and pip-audit pre-commit hooks
+  ([`c478a43`](https://github.com/cabell132/FitnessTracker/commit/c478a4386d53df8b2ca5f5e5d0fe99f9831703f1))
+
+### Documentation
+
+- Rename agent guidance and add simplicity principles
+  ([`7a63aca`](https://github.com/cabell132/FitnessTracker/commit/7a63aca343d0ce6f4b019c33ddb8f5294eddba38))
+
+### Features
+
+- **sync**: Reconcile VeSync weights with TrueCoach
+  ([`592233a`](https://github.com/cabell132/FitnessTracker/commit/592233a9b3771a059283594db8c3a6b25a14608a))
 
 ## v1.6.0 (2026-09-05)
 
@@ -8,7 +27,6 @@
 
 - **hevy**: Persist web workout metadata in database schema
   ([`833f84a`](https://github.com/cabell132/FitnessTracker/commit/833f84ad7d1474924eabb4ddf3d515535ec14324))
-
 
 ## v1.5.0 (2026-09-05)
 
@@ -19,7 +37,6 @@
 
 - **hevy**: Add website API client and rich workout timestamps
   ([`944bde8`](https://github.com/cabell132/FitnessTracker/commit/944bde8c8774a94b6f81f5baf19dc44757f1f313))
-
 
 ## v1.4.0 (2026-05-23)
 
@@ -71,9 +88,7 @@
 - Clarify routine source markers
   ([`66d5487`](https://github.com/cabell132/FitnessTracker/commit/66d548740790efb87f2637197a3b426311ec71fa))
 
-
 ## v1.3.0 (2026-05-21)
-
 
 ## v1.2.0 (2026-05-19)
 
@@ -129,9 +144,7 @@
 - Consolidate split circuit notes
   ([`4394f84`](https://github.com/cabell132/FitnessTracker/commit/4394f84eb0fa0c7841f0e86383d8202791691187))
 
-
 ## v1.1.0 (2026-05-19)
-
 
 ## v1.0.0 (2026-05-19)
 

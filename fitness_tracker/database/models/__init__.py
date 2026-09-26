@@ -6,3 +6,4 @@ from fitness_tracker.database.models.tracker import *
 from fitness_tracker.database.models.apple_health import *
 from fitness_tracker.database.models.sync import *
 from fitness_tracker.database.models.concept2 import *
+from fitness_tracker.database.models.vesync import VeSyncWeighIn as VeSyncWeighIn

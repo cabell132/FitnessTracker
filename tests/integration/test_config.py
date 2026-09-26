@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -10,6 +11,27 @@ from sqlalchemy import create_engine
 
 from fitness_tracker.config import Config
 from fitness_tracker.sync._deps import SyncDeps
+
+
+def test_from_env_uses_injected_credentials_without_reading_local_files(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """Only the launcher resolves local credentials; Python uses its environment."""
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".env").write_text("HEVY_WEB_API_KEY=local-fallback\n", encoding="utf-8")
+    monkeypatch.delenv("HEVY_WEB_API_KEY", raising=False)
+    for name in Config.required_env_vars():
+        monkeypatch.setenv(name, "injected-value")
+    monkeypatch.setenv("DATABASE_URL", "sqlite:///injected.db")
+    monkeypatch.setenv("VESYNC_ATHLETE_MODE", "true")
+
+    config = Config.from_env()
+
+    assert config.hevy_api_key.get_secret_value() == "injected-value"
+    assert config.hevy_web_api_key.get_secret_value() == ""
+    assert config.database_url == "sqlite:///injected.db"
+    assert config.vesync_athlete_mode is True
 
 
 def test_sync_deps_from_config_wires_configured_credentials(
@@ -62,10 +84,12 @@ def test_sync_deps_from_config_wires_configured_credentials(
         llm_model="model",
         llm_temperature=0.25,
         llm_max_tokens=300,
+        vesync_athlete_mode=True,
     )
 
-    SyncDeps.from_config(create_engine("sqlite:///:memory:"), cfg)
+    deps = SyncDeps.from_config(create_engine("sqlite:///:memory:"), cfg)
 
+    assert deps.vesync_athlete_mode is True
     assert captured == {
         "hevy_api_key": "hevy",
         "hevy_web_api_key": "web",

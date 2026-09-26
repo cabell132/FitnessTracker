@@ -8,7 +8,12 @@
     "lint:md": "markdownlint-cli2 \"**/*.md\" \"#node_modules\"",
     "sandcastle": "npx tsx .sandcastle/main.mts",
     "typecheck": "tsc --noEmit -p tsconfig.fitness-tracker.json",
-    "prepare": "node -e \"if (!process.env.CI) require('node:child_process').execFileSync('uv', ['run', 'pre-commit', 'install', '--overwrite'], {stdio: 'inherit'})\""
+    "prepare": "node -e \"if (!process.env.CI) require('node:child_process').execFileSync('uv', ['run', 'pre-commit', 'install', '--overwrite'], {stdio: 'inherit'})\"",
+    "env:check": "varlock load --agent",
+    "env:run": "varlock run --inject vars --",
+    "start": "varlock run --inject vars -- uv run python main.py",
+    "cli": "varlock run --inject vars -- uv run fitness-tracker",
+    "db": "varlock run --inject vars -- uv run alembic"
   },
   "devDependencies": {
     "@ai-hero/sandcastle": "^0.5.10",
@@ -17,6 +22,7 @@
     "markdownlint-cli2": "^0.23.0",
     "tsx": "^4.22.1",
     "typescript": "^6.0.3",
-    "@types/node": "^24.0.0"
+    "@types/node": "^24.0.0",
+    "varlock": "1.18.0"
   }
 }
