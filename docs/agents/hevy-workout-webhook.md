@@ -12,11 +12,16 @@ mode and treat captured requests as untrusted input.
    and `npm ci`. Ensure the
    `.agents/skills/sync-hevy-workouts/SKILL.md` skill is present in this checkout;
    the worker fails clearly when it is missing. Review the migration and
-   compare `npm run db -- current` with `npm run db -- heads`. Applying the
-   migration with `npm run db -- upgrade head` changes the live schema and
-   requires Cameron's explicit authorization. Run `npm run db -- check` after
-   migration and before starting the receiver.
-2. Add `HEVY_WEBHOOK_AUTH_TOKEN` to the sensitive Varlock configuration. Keep
+   compare `npm run db -- current` with `npm run db -- heads`. If this database
+   is at `e16a20260916` and the Hevy web metadata columns and VeSync weigh-in
+   table are already present, stamp the manually applied VeSync branch with
+   `npm run db -- stamp d9b6e5a8f12c`. Confirm both revision heads with
+   `npm run db -- current`, then apply the merge and webhook table using
+   `npm run db -- upgrade head`. Do not stamp a branch without first verifying
+   its schema. Run `npm run db -- check` after migration and before starting
+   the receiver. Live schema changes require Cameron's explicit authorization.
+2. Add `HEVY_WEBHOOK_AUTH_TOKEN` to the sensitive Varlock configuration by
+   running `uv run python scripts/set_hevy_webhook_token.py` yourself. Keep
    it out of unit files, command arguments, logs and reports. The receiver
    listens on `127.0.0.1:8792`; it must reject requests without the configured
    token before storing them.

@@ -1,6 +1,6 @@
 """Sync control-plane persistence models."""
 
-from sqlalchemy import JSON, Column, DateTime, Integer, String
+from sqlalchemy import JSON, Column, DateTime, Index, Integer, String
 from sqlalchemy.sql import func
 
 from fitness_tracker.database.models.base import BaseModel
@@ -49,6 +49,7 @@ class HevyWebhookJob(BaseModel):
     """Durable request to process one Hevy Workout after a webhook delivery."""
 
     __tablename__ = "HevyWebhookJob"
+    __table_args__ = (Index("ix_hevy_webhook_job_due", "status", "available_at"),)
 
     workout_id = Column(String, primary_key=True)
     generation = Column(Integer, nullable=False, default=1)
