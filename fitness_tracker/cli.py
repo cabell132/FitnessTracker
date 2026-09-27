@@ -57,6 +57,8 @@ from fitness_tracker.database.models.true_coach import TrueCoachWorkout, TrueCoa
 from fitness_tracker.hevy_auth_cli import add_hevy_auth_parser, run_hevy_auth_command
 from fitness_tracker.sync.hevy_workouts.cli import add_parser as add_hevy_sync_parser
 from fitness_tracker.sync.hevy_workouts.cli import run as run_hevy_sync_command
+from fitness_tracker.sync.hevy_workouts.webhook_cli import add_parser as add_hevy_webhook_parser
+from fitness_tracker.sync.hevy_workouts.webhook_cli import run as run_hevy_webhook_command
 from fitness_tracker.sync.concept2_tracker.cli import add_parser as add_concept2_parser
 from fitness_tracker.sync.concept2_tracker.cli import run as run_concept2_command
 from fitness_tracker.maintenance.hevy_exercise_migration import (
@@ -123,6 +125,8 @@ def main(argv: list[str] | None = None) -> int:  # noqa: C901, PLR0911, PLR0912,
     args = parser.parse_args(argv)
     if args.command == "sync-hevy":
         return run_hevy_sync_command(args)
+    if args.command == "hevy-webhook":
+        return run_hevy_webhook_command(args)
     if args.command == "concept2":
         return run_concept2_command(args)
     if args.command == "hevy" and args.hevy_command == "migrate-exercise-template":
@@ -181,6 +185,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="fitness-tracker")
     subparsers = parser.add_subparsers(dest="command")
     add_hevy_sync_parser(subparsers)
+    add_hevy_webhook_parser(subparsers)
     add_concept2_parser(subparsers)
     _add_hevy_parser(subparsers)
     _add_truecoach_parser(subparsers)

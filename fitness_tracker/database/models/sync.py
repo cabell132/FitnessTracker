@@ -43,3 +43,17 @@ class HevyWorkoutSyncState(BaseModel):
     decisions = Column(JSON, nullable=False, default=dict)
     error = Column(String)
     updated_at = Column(DateTime(timezone=True), default=func.now(), onupdate=func.now())
+
+
+class HevyWebhookJob(BaseModel):
+    """Durable request to process one Hevy Workout after a webhook delivery."""
+
+    __tablename__ = "HevyWebhookJob"
+
+    workout_id = Column(String, primary_key=True)
+    generation = Column(Integer, nullable=False, default=1)
+    status = Column(String, nullable=False, default="pending")
+    attempts = Column(Integer, nullable=False, default=0)
+    available_at = Column(DateTime(timezone=True), nullable=False)
+    received_at = Column(DateTime(timezone=True), nullable=False)
+    last_error = Column(String)

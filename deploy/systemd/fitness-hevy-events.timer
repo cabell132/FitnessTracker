@@ -1,0 +1,11 @@
+[Unit]
+Description=Check Hevy events hourly for missed webhooks and later edits
+
+[Timer]
+OnCalendar=hourly
+RandomizedDelaySec=5m
+Persistent=true
+Unit=fitness-hevy-events.service
+
+[Install]
+WantedBy=timers.target

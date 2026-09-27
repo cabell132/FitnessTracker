@@ -1,0 +1,13 @@
+[Unit]
+Description=Fitness Tracker Hevy event reconciliation
+After=network.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/code/FitnessTracker
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin
+ExecStartPre=/usr/bin/mkdir -p %h/code/FitnessTracker/reports/hevy-webhook
+ExecStart=/usr/bin/flock -n -E 0 %h/code/FitnessTracker/reports/hevy-webhook/sync.lock /usr/bin/npm run cli -- sync-hevy --json
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true

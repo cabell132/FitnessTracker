@@ -1,0 +1,17 @@
+[Unit]
+Description=Fitness Tracker Hevy webhook receiver
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/code/FitnessTracker
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin
+ExecStart=/usr/bin/npm run env:run -- uv run fitness-tracker hevy-webhook serve
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=default.target
