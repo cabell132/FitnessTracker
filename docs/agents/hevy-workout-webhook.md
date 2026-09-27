@@ -27,38 +27,40 @@ mode and treat captured requests as untrusted input.
    token before storing them.
 3. Install the receiver user service from
    `deploy/systemd/fitness-hevy-webhook-receiver.service` and start it. Keep
-   the worker disabled. Confirm receiver health locally and verify that
+   the worker stopped until public route validation. Confirm receiver health locally and verify that
    `npm run cli -- hevy-webhook status` reports an empty or pending inbox.
 4. Route `/webhooks/hevy` through Tailscale Funnel to
-   `http://127.0.0.1:8792/webhooks/hevy`. The machine already serves public
+   `http://127.0.0.1:8792/webhooks/hevy` using
+   `tailscale funnel --bg --https=443 --set-path=/webhooks/hevy http://127.0.0.1:8792/webhooks/hevy`.
+   The backend URL needs the full path because Funnel removes the matched
+   prefix before proxying. The machine already serves public
    traffic on port 443: preserve the existing root route and other paths. Do
-   not expose the receiver port directly. Verify the existing root route still
-   responds before registering Hevy.
-5. After capture mode is ready, register the public URL ending in
-   `/webhooks/hevy` in
-   Hevy Developer settings. Registration and actual event delivery remain
-   unverified until a request is observed. Confirm the received event appears
-   in status/report output; avoid printing tokens or full sensitive payloads.
+   not expose the receiver port directly. Verify public requests return 401
+   without authorization and 400 for an authenticated malformed payload;
+   neither request queues a job. Verify the existing root route still responds.
+5. Register the public URL ending in `/webhooks/hevy` in Hevy Developer
+   settings. Verify the saved URL and authorization token match without printing
+   the token. Actual delivery remains unverified until a workout is saved.
 
 For a user-level install, copy the receiver, worker, events service and timer units to
 `~/.config/systemd/user/`, run `systemctl --user daemon-reload`, then
-`systemctl --user enable --now fitness-hevy-webhook-receiver.service`. Do not
-enable the worker during capture. Run credential-dependent CLI commands through
+`systemctl --user enable --now fitness-hevy-webhook-receiver.service`. Run
+credential-dependent CLI commands through
 Varlock, for example `npm run cli -- hevy-webhook status`.
 
 ## Capture and enable processing
 
-Leave the worker stopped during initial capture. Inspect receiver and worker
-status, application logs, and the generated reports. Check Workout IDs,
-timestamps, payload validation, duplicate handling and resulting database
-rows. Use the sync review artifacts and follow
+After public route and authentication checks, enable the worker with
+`systemctl --user enable --now fitness-hevy-webhook-worker.service`. Inspect
+the first real delivery, worker status, application logs, and generated reports.
+Check the Workout ID, timestamp, resulting database row, and verified sync
+outcome. Use the sync review artifacts and follow
 [Sync Hevy Workouts](sync-hevy-workouts.md) for any workout import or
 Hevy-to-True-Coach result decision. Do not treat webhook receipt as proof that
 the workout/result sync completed.
 
-Once capture evidence is understood, start
-`fitness-hevy-webhook-worker.service` manually. The worker uses the existing
-Codex login and established Hevy workout sync skill, then reruns the targeted
+The worker uses the existing Codex login and established Hevy workout sync
+skill, then reruns the targeted
 idempotent command to verify `complete`. Inspect status,
 `reports/hevy-webhook/`, and logs after each initial run. Resolve a
 `review_required` Workout in its sync review artifacts, then run
@@ -84,6 +86,8 @@ it separately.
 ```bash
 systemctl --user disable --now fitness-hevy-webhook-worker.service
 systemctl --user disable --now fitness-hevy-webhook-receiver.service
+systemctl --user disable --now fitness-hevy-events.timer
+tailscale funnel --https=443 --set-path=/webhooks/hevy off
 ```
 
 Example user-service commands (run only as part of an authorized rollout):
