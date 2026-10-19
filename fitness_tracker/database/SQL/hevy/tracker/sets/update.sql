@@ -24,14 +24,18 @@ SET
                         WHERE w.true_coach_id = :true_coach_id
                           AND has."index" = "Sets"."index"
                           AND wi.id= "Sets".workout_item_id),
-    duration_seconds = (SELECT has.duration_seconds
+    duration_seconds = CASE WHEN EXISTS (
+                           SELECT 1 FROM "Concept2ResultSet" c2
+                           WHERE c2.tracker_set_id = "Sets".id
+                             AND c2.measurements_authoritative = true
+                       ) THEN "Sets".duration_seconds ELSE (SELECT has.duration_seconds
                          FROM "Workout" w
                          JOIN "WorkoutItem" wi ON w.id = wi.workout_id
                          JOIN "HevyAppWorkoutItem" hawi ON hawi.id = wi.hevy_app_id
                          JOIN "HevyAppSets" has ON has.workout_item_id = hawi.id
                          WHERE w.true_coach_id = :true_coach_id
                            AND has."index" = "Sets"."index"
-                           AND wi.id= "Sets".workout_item_id),
+                           AND wi.id= "Sets".workout_item_id) END,
     rpe = (SELECT has.rpe
            FROM "Workout" w
            JOIN "WorkoutItem" wi ON w.id = wi.workout_id

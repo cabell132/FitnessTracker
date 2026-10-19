@@ -44,10 +44,12 @@ def apply_concept2_measurements(session: Session, plan: dict[str, Any]) -> None:
             _overlay_measurements(source, result, measured)
             # Keep original logging evidence separately from authoritative completion.
             suffix = _completion_suffix(target, measured, (plan, lines[position]))
-            minutes, tenths = divmod(source.duration_tenths, 600)
+            minutes, tenths = divmod(source.effective_duration_tenths, 600)
             duration = (f"{minutes} min " if minutes else "") + f"{tenths / 10:g} sec"
-            pace = calculate_pace(source.distance_meters, source.duration_tenths / 10)
+            pace = calculate_pace(source.distance_meters, source.effective_duration_tenths / 10)
             lines[position] = f"{source.distance_meters}m in {duration} @{pace}"
+            if source.duration_estimate is not None:
+                lines[position] += " (estimated from first stroke; clock timing approximate)"
             if suffix:
                 lines[position] += f" — {suffix}"
         item["proposed_result_text"] = "\n".join(lines).strip()
@@ -61,13 +63,18 @@ def _overlay_measurements(
         "duration_seconds": measured["duration_seconds"],
     }
     measured["distance_meters"] = source.distance_meters
-    measured["duration_seconds"] = source.duration_tenths / 10
+    measured["duration_seconds"] = source.effective_duration_tenths / 10
     measured["measurement_source"] = {
         "provider": "concept2",
         "result_id": result.source_result_id,
         "result_set_id": source.id,
         "monitor_serial_number": result.monitor_serial_number,
     }
+    if source.duration_estimate is not None:
+        measured["measurement_source"]["duration_estimate"] = source.duration_estimate.model_dump(
+            mode="json"
+        )
+        measured["measurement_source"]["recorded_duration_seconds"] = source.duration_tenths / 10
 
 
 def _matched_set(

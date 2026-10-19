@@ -207,7 +207,7 @@ def _verify_set(tx: Tx, rows: tuple[HevyAppSets, Sets], evidence: tuple[HevySet,
         if authority and field == "distance_meters":
             expected = authority.distance_meters
         if authority and field == "duration_seconds":
-            expected = authority.duration_tenths / 10
+            expected = authority.effective_duration_tenths / 10
         if getattr(target, field) != expected:
             msg = f"Stored canonical {field} differs"
             raise ValueError(msg)

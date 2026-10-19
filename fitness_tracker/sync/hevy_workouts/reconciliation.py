@@ -1,6 +1,7 @@
 """Apply reviewed Concept2 correspondences while preserving original Hevy evidence."""
 
 from datetime import UTC, datetime, timedelta
+from typing import Literal
 from fitness_tracker.apis.hevy_app.web.models import WebWorkout
 from fitness_tracker.apis.hevy_app.workout_update import SetCorrection
 from fitness_tracker.database import Store
@@ -9,10 +10,19 @@ from fitness_tracker.database.models.concept2 import Concept2Result, Concept2Res
 from fitness_tracker.database.models.hevy_app import HevyAppWorkoutItem
 from fitness_tracker.database.models.tracker import WorkoutItem, Sets
 from fitness_tracker.sync.concept2_tracker.matching import SetMatch, Recording
+from fitness_tracker.apis.concept2 import ResultDocument
+from fitness_tracker.apis.concept2.timing import (
+    StrokeTimingSelection,
+    estimate_stroke_timing,
+)
 
 
-def reconcile(
-    store: Store, rich: WebWorkout, mapping: tuple[list[SetMatch], dict[str, str]]
+def reconcile(  # noqa: PLR0913 - Timing choices are separate from recording correspondence.
+    store: Store,
+    rich: WebWorkout,
+    mapping: tuple[list[SetMatch], dict[str, str]],
+    *,
+    timing_choices: dict[str, StrokeTimingSelection | None] | None = None,
 ) -> list[SetCorrection]:
     """Validate the entire mapping before atomically replacing measurements and timing.
 
@@ -21,6 +31,8 @@ def reconcile(
         rich (WebWorkout): Matching rich website evidence.
         mapping (tuple[list[SetMatch], dict[str, str]]): Candidate matches and
             reviewed source selections.
+        timing_choices (dict[str, StrokeTimingSelection | None] | None): Optional overrides;
+            null retains the recorded duration.
 
     Returns:
         list[SetCorrection]: Result of the operation.
@@ -40,13 +52,27 @@ def reconcile(
             candidate = _candidate(match, choices)
             if candidate is None:
                 continue
-            choice = candidate.key
-            if choice in used:
+            if candidate.key in used:
                 msg = "Concept2 recording cannot map to multiple Sets"
                 raise ValueError(msg)
-            used.add(choice)
-            corrections.append(_replace(tx, rich, (match, candidate)))
+            used.add(candidate.key)
+            corrections.append(
+                _replace(tx, rich, (match, candidate, _timing_choice(candidate, timing_choices)))
+            )
+        if unknown_timing := set(timing_choices or {}) - used:
+            msg = (
+                f"Duration estimates require selected Concept2 recordings: {sorted(unknown_timing)}"
+            )
+            raise ValueError(msg)
     return corrections
+
+
+def _timing_choice(
+    candidate: Recording, choices: dict[str, StrokeTimingSelection | None] | None
+) -> StrokeTimingSelection | Literal["recorded"] | None:
+    if choices is not None and candidate.key in choices:
+        return choices[candidate.key] or "recorded"
+    return None
 
 
 def _candidate(match: SetMatch, choices: dict[str, str]) -> Recording | None:
@@ -84,9 +110,12 @@ def _validate_mapping(result: Concept2Result, source: Concept2ResultSet, target:
         item.equipment_id = result.equipment_id
 
 
-def _replace(tx: Tx, rich: WebWorkout, selection: tuple[SetMatch, Recording]) -> SetCorrection:
-    match, candidate = selection
-    completed_at, completion_source = _completion(rich, match, candidate)
+def _replace(
+    tx: Tx,
+    rich: WebWorkout,
+    selection: tuple[SetMatch, Recording, StrokeTimingSelection | Literal["recorded"] | None],
+) -> SetCorrection:
+    match, candidate, timing_choice = selection
     local = (
         tx.orm.query(HevyAppWorkoutItem)
         .filter_by(workout_id=rich.id, index=match.exercise_index)
@@ -99,6 +128,10 @@ def _replace(tx: Tx, rich: WebWorkout, selection: tuple[SetMatch, Recording]) ->
         tx.orm.query(Concept2ResultSet)
         .filter_by(result_id=result.id, position=candidate.position)
         .one()
+    )
+    candidate = _estimated_candidate((source, result), candidate, timing_choice)
+    completed_at, completion_source = _completion(
+        rich, match, (candidate, source.duration_tenths / 10)
     )
     _validate_mapping(result, source, target)
     if source.original_hevy_distance_meters is None:
@@ -120,10 +153,45 @@ def _replace(tx: Tx, rich: WebWorkout, selection: tuple[SetMatch, Recording]) ->
         duration_seconds=candidate.duration_seconds,
         completed_at=completed_at,
         recording_key=candidate.key,
+        recorded_duration_seconds=source.duration_tenths / 10
+        if candidate.duration_seconds != source.duration_tenths / 10
+        else None,
     )
 
 
-def _completion(rich: WebWorkout, match: SetMatch, candidate: Recording) -> tuple[datetime, str]:
+def _estimated_candidate(
+    evidence: tuple[Concept2ResultSet, Concept2Result],
+    candidate: Recording,
+    choice: StrokeTimingSelection | Literal["recorded"] | None,
+) -> Recording:
+    source, result = evidence
+    if choice == "recorded":
+        return candidate
+    saved = source.duration_estimate
+    selected_estimate = saved or candidate.timing_estimate
+    if choice is None and selected_estimate is not None:
+        choice = StrokeTimingSelection(
+            reference_position=selected_estimate.reference_position,
+            source_fingerprint=selected_estimate.source_fingerprint,
+        )
+    if choice is None:
+        return candidate
+    document = ResultDocument.parse(result.raw_result, result.raw_strokes)
+    estimate = estimate_stroke_timing(document, candidate.position, choice)
+    if saved is not None and estimate.model_dump(
+        exclude={"reference_position"}
+    ) != saved.model_dump(exclude={"reference_position"}):
+        msg = "Stored duration estimate differs from the reviewed stroke evidence"
+        raise ValueError(msg)
+    return candidate.model_copy(
+        update={"duration_seconds": estimate.duration_tenths / 10, "timing_estimate": estimate}
+    )
+
+
+def _completion(
+    rich: WebWorkout, match: SetMatch, evidence: tuple[Recording, float]
+) -> tuple[datetime, str]:
+    candidate, recorded_duration = evidence
     concept2_finish = candidate.completed_at
     if concept2_finish is None:
         msg = "Selected Concept2 recording lacks verified completion timing"
@@ -139,7 +207,7 @@ def _completion(rich: WebWorkout, match: SetMatch, candidate: Recording) -> tupl
     for finish in (concept2_finish, completed_at):
         if not (
             datetime.fromtimestamp(rich.start_time, UTC)
-            <= finish - timedelta(seconds=candidate.duration_seconds)
+            <= finish - timedelta(seconds=recorded_duration)
             <= finish
             <= datetime.fromtimestamp(rich.end_time, UTC)
         ):

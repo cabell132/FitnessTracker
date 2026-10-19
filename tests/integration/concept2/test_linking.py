@@ -171,6 +171,23 @@ def test_replace_existing_measurements_preserves_other_fields_and_repeat_import(
     assert store.query_one(Workout, id=workout_id).title == "Push"
 
 
+def test_replacing_uncorrected_interval_uses_recorded_time_not_coarse_hevy_time(store, payload):
+    payload["workout_type"] = "FixedDistanceInterval"
+    payload["workout"] = {
+        "intervals": [{"type": "distance", "distance": 400, "time": 977, "rest_time": 0}]
+    }
+    service, source = mapped_result(store, payload)
+    service.create_workout([source.id], "Intervals")
+    target = store.query_one(Sets, index=0)
+    with store.unit_of_work() as tx:
+        tx.orm.get(Sets, target.id).duration_seconds = 97
+
+    service.replace_item_measurements([source.id], target.workout_item_id)
+
+    assert store.query_one(Sets, id=target.id).duration_seconds == 97.7
+    assert store.query_one(Concept2ResultSet, id=source.id).duration_tenths == 977
+
+
 def test_review_uses_exact_measurements_and_preserves_hevy_evidence(store, payload):
     from fitness_tracker.sync.concept2_tracker.review import apply_concept2_measurements
 

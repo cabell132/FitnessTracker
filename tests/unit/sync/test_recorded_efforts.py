@@ -57,3 +57,16 @@ def test_unsupported_recordings_are_rejected(recordings, change):
     )
     with pytest.raises(ValueError, match=r"continuous|positive"):
         RecordedEffort(source.item_id, source.index, document, source.interval)
+
+
+def test_brief_stroke_pace_spike_is_smoothed_for_display(recordings):
+    source = recordings.efforts[0]
+    strokes = [
+        {"t": second * 10, "d": second * 80, "p": 1400 if 20 <= second < 30 else 1200}
+        for second in range(61)
+    ]
+    document = ResultDocument.parse(source.document.raw_result, {"data": strokes})
+    effort = RecordedEffort(source.item_id, source.index, document, source.interval)
+
+    assert effort.samples.loc[effort.samples.seconds.eq(25), "pace"].item() == 140
+    assert effort.samples.loc[effort.samples.seconds.eq(25), "smooth"].item() == 120

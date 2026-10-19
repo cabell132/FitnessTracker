@@ -1,5 +1,7 @@
 """Concept2 source evidence and explicit links to canonical performed Sets."""
 
+from typing import TYPE_CHECKING
+
 from sqlalchemy import (
     JSON,
     BigInteger,
@@ -13,8 +15,14 @@ from sqlalchemy import (
     String,
     UniqueConstraint,
 )
+from sqlalchemy.orm import Mapped, relationship
 
+from fitness_tracker.apis.concept2 import ResultDocument
+from fitness_tracker.apis.concept2.timing import StrokeTimingEstimate, applied_stroke_timing
 from fitness_tracker.database.models.base import BaseModel
+
+if TYPE_CHECKING:
+    from fitness_tracker.database.models.tracker import Sets
 
 
 class Concept2Monitor(BaseModel):
@@ -81,6 +89,32 @@ class Concept2ResultSet(BaseModel):
     measurements_authoritative = Column(
         Boolean, nullable=False, default=False, server_default=false()
     )
+
+    source_result: Mapped[Concept2Result] = relationship("Concept2Result")
+    tracker_set: Mapped["Sets | None"] = relationship("Sets")
+
+    @property
+    def duration_estimate(self) -> StrokeTimingEstimate | None:
+        """Validate the existing canonical duration against the original stroke evidence."""
+        if not self.measurements_authoritative or self.tracker_set is None:
+            return None
+        result = self.source_result
+        if (
+            result.machine_type not in {"rower", "dynamic", "slides"}
+            or result.workout_type != "FixedDistanceInterval"
+        ):
+            return None
+        return applied_stroke_timing(
+            ResultDocument.parse(result.raw_result, result.raw_strokes),
+            self.position,
+            self.tracker_set.duration_seconds,
+        )
+
+    @property
+    def effective_duration_tenths(self) -> int:
+        """Return canonical work time when justified by the saved stroke evidence."""
+        estimate = self.duration_estimate
+        return estimate.duration_tenths if estimate is not None else self.duration_tenths
 
     __table_args__ = (
         UniqueConstraint("result_id", "position", name="uq_concept2_result_position"),

@@ -63,7 +63,7 @@ class Concept2Repository:
                 msg = "Hevy changed a Concept2-linked effort; review matching."
                 raise Concept2ReviewRequiredError(msg)
             target.distance_meters = source.distance_meters
-            target.duration_seconds = source.duration_tenths / 10
+            target.duration_seconds = source.effective_duration_tenths / 10
 
     def upsert(self, document: ResultDocument) -> Literal["imported", "updated", "unchanged"]:
         """Insert or refresh a result and its work efforts atomically.
@@ -101,6 +101,16 @@ class Concept2Repository:
         return status
 
     def _check_linked_change(self, row: Concept2Result, document: ResultDocument) -> None:
+        sources = (
+            self.session.query(Concept2ResultSet)
+            .filter_by(result_id=row.id, measurements_authoritative=True)
+            .all()
+        )
+        if any(source.duration_estimate is not None for source in sources) and (
+            row.raw_result != document.raw_result or row.raw_strokes != document.raw_strokes
+        ):
+            msg = "Concept2 evidence changed beneath a reviewed duration estimate; review required."
+            raise Concept2ReviewRequiredError(msg)
         linked = (
             self.session.query(Concept2ResultSet)
             .filter(

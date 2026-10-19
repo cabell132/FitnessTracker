@@ -23,11 +23,11 @@ def render_graph(samples: pd.DataFrame, summary: dict[str, Any]) -> bytes:
     figure = Figure(figsize=(10, 5.3), layout="constrained")
     axes = figure.subplots()
     axes.fill_between(
-        x, samples["min"], samples["max"], color="#76b5de", alpha=0.3, label="Minute min-max"
+        x, samples["min"], samples["max"], color="#e7a5ad", alpha=0.3, label="Minute min-max"
     )
-    axes.plot(x, samples["mean"], "-o", color="#166798", markersize=4, label="Minute average")
-    axes.axhline(mean, color="#25834a", linestyle="--", label=f"Mean: {mean:.1f} bpm")
-    axes.axhline(maximum, color="#b65335", linestyle=":", label=f"Max: {maximum:.0f} bpm")
+    axes.plot(x, samples["mean"], "-o", color="#c93c56", markersize=4, label="Minute average")
+    axes.axhline(mean, color="#a12a30", linestyle="--", label=f"Mean: {mean:.1f} bpm")
+    axes.axhline(maximum, color="#8f3245", linestyle=":", label=f"Max: {maximum:.0f} bpm")
     axes.set(
         xlim=(0, (end - start).total_seconds() / 60),
         xlabel="Minutes from estimated exercise start",

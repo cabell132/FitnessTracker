@@ -5,6 +5,10 @@ from pydantic import BaseModel
 
 from fitness_tracker.apis.concept2 import ResultDocument
 from fitness_tracker.apis.hevy_app.web.models import WebWorkout
+from fitness_tracker.apis.concept2.timing import (
+    StrokeTimingEstimate,
+    proposal_stroke_timing,
+)
 
 
 class Recording(BaseModel):
@@ -17,6 +21,7 @@ class Recording(BaseModel):
     distance_meters: int
     duration_seconds: float
     completed_at: datetime | None
+    timing_estimate: StrokeTimingEstimate | None = None
 
 
 class SetMatch(BaseModel):
@@ -80,6 +85,7 @@ def recorded_efforts(document: ResultDocument) -> list[Recording]:
                 distance_meters=effort.distance,
                 duration_seconds=effort.time / 10,
                 completed_at=end,
+                timing_estimate=proposal_stroke_timing(document, position),
             )
         )
         if position:
@@ -125,8 +131,7 @@ def match_recordings(workout: WebWorkout, documents: list[ResultDocument]) -> li
                 and abs((r.completed_at - effort.completed_at).total_seconds()) <= 120
                 and abs(r.distance_meters - (effort.distance_meters or 0))
                 <= max(20, r.distance_meters * 0.1)
-                and abs(r.duration_seconds - (effort.duration_seconds or 0))
-                <= max(10, r.duration_seconds * 0.2)
+                and _duration_matches(r, effort.duration_seconds or 0)
             ]
             selected = close[0].key if len(close) == 1 else None
             result.append(
@@ -151,6 +156,13 @@ def match_recordings(workout: WebWorkout, documents: list[ResultDocument]) -> li
             row.reason = "recording also matches another Set"
     _check_order(result)
     return result
+
+
+def _duration_matches(recording: Recording, seconds: float) -> bool:
+    durations = [recording.duration_seconds]
+    if recording.timing_estimate is not None:
+        durations.append(recording.timing_estimate.duration_tenths / 10)
+    return any(abs(duration - seconds) <= max(10, duration * 0.2) for duration in durations)
 
 
 def _check_order(matches: list[SetMatch]) -> None:

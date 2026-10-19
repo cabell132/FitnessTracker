@@ -167,11 +167,12 @@ class Concept2LinkService:
                 )
                 result = session.get(Concept2Result, source.result_id)
                 _validate_replacement(source, target, result)
+                duration_seconds = source.effective_duration_tenths / 10
                 item.equipment_id = result.equipment_id
                 source.tracker_set_id = target.id
                 source.measurements_authoritative = True
                 target.distance_meters = source.distance_meters
-                target.duration_seconds = source.duration_tenths / 10
+                target.duration_seconds = duration_seconds
 
     def create_workout(self, source_set_ids: list[int], title: str) -> int:
         """Create one explicitly grouped Workout Item from unlinked source efforts.
@@ -332,7 +333,7 @@ def _create_sets(
             index=position,
             type="normal",
             distance_meters=source.distance_meters,
-            duration_seconds=Decimal(source.duration_tenths) / 10,
+            duration_seconds=Decimal(source.effective_duration_tenths) / 10,
         )
         repository.session.add(target)
         repository.session.flush()

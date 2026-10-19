@@ -5,6 +5,8 @@ from datetime import UTC, date, datetime
 from io import BytesIO
 
 import pytest
+from matplotlib import colors
+from matplotlib.figure import Figure
 from PIL import Image
 
 import fitness_tracker.sync
@@ -147,3 +149,19 @@ def test_duration_only_holds_are_not_treated_as_cardio(tmp_path):
         pytest.fail("Hold must not read cardio evidence")
 
     assert CardioGraphBuilder(never_read).build(source, tmp_path) == {"graphs": [], "skipped": []}
+
+
+def test_apple_watch_only_heart_rate_chart_uses_red_lines(tmp_path, monkeypatch):
+    figures = []
+    original = Figure.savefig
+
+    def capture(figure, *args, **kwargs):
+        figures.append(figure)
+        return original(figure, *args, **kwargs)
+
+    monkeypatch.setattr(Figure, "savefig", capture)
+    CardioGraphBuilder(lambda _: CSV).build(plan(), tmp_path)
+    for line in figures[0].axes[0].lines:
+        red, green, blue = colors.to_rgb(line.get_color())
+        assert red > green * 1.3
+        assert red > blue * 1.1

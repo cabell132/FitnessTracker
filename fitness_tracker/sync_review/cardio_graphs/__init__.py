@@ -17,9 +17,11 @@ from fitness_tracker.sync_review.cardio_graphs._health import (
 from fitness_tracker.sync_review.cardio_graphs._plot import render_graph
 from fitness_tracker.sync_review.cardio_graphs._charts import render_comparison, render_superset
 from fitness_tracker.sync_review.cardio_graphs._recordings import (
+    HeartRateTrace,
     RecordedEffort,
     RecordingReview,
     Superset,
+    concept2_heart_rate,
 )
 
 
@@ -82,10 +84,10 @@ class CardioGraphBuilder:
         unlinked = [i for i in items if i["hevy_workout_item_id"] not in review.linked_item_ids]
         result = self.build({**review.plan, "items": unlinked}, directory)
         result["skipped"].extend(review.skipped)
+        context = _BuildContext(review.plan["workout"], directory)
         for item in items:
             if item["hevy_workout_item_id"] in review.linked_item_ids:
-                _comparison(result, (item, review.efforts), directory)
-        context = _BuildContext(review.plan["workout"], directory)
+                self._comparison(result, (item, review.efforts), context)
         groups = {
             i["superset_id"]
             for i in items
@@ -98,6 +100,55 @@ class CardioGraphBuilder:
                 self._superset(result, (members, review.efforts), context)
         return result
 
+    def _comparison(
+        self,
+        result: dict[str, Any],
+        evidence: tuple[dict[str, Any], list[RecordedEffort]],
+        context: _BuildContext,
+    ) -> None:
+        item, recordings = evidence
+        identity = _identity([item], "concept2_comparison")
+        try:
+            efforts = _complete_efforts([item], recordings)
+            heart_rates, omissions = self._comparison_heart_rates(efforts, context)
+            result["skipped"].extend({**identity, **omission} for omission in omissions)
+            graph = _save_graph(
+                render_comparison(efforts, heart_rates), identity, context.directory
+            )
+            graph["concept2_result_ids"] = [e.document.result.id for e in efforts]
+            if heart_rates is not None:
+                graph["heart_rate"] = _save_comparison_heart_rates(
+                    heart_rates, graph, context.directory
+                )
+            result["graphs"].append(graph)
+        except ValueError as error:
+            result["skipped"].append({**identity, "reason": str(error)})
+
+    def _comparison_heart_rates(
+        self, efforts: list[RecordedEffort], context: _BuildContext
+    ) -> tuple[dict[int, HeartRateTrace], list[dict[str, Any]]]:
+        samples, omissions = {}, []
+        for effort in efforts:
+            concept2 = concept2_heart_rate(effort)
+            if concept2 is not None:
+                samples[effort.index] = concept2
+                continue
+            if effort.interval is None:
+                omissions.append(
+                    {"set_index": effort.index, "reason": "Missing Set timing; heart rate omitted"}
+                )
+                continue
+            try:
+                start, end = effort.interval
+                samples[effort.index] = HeartRateTrace(
+                    self._samples(start, end, context.days), "apple_health", effort.index
+                )
+            except ValueError as error:
+                omissions.append(
+                    {"set_index": effort.index, "reason": f"Heart rate omitted: {error}"}
+                )
+        return samples, omissions
+
     def _superset(
         self,
         result: dict[str, Any],
@@ -108,12 +159,9 @@ class CardioGraphBuilder:
         identity = _identity(members, "concept2_superset")
         try:
             group = Superset(_complete_efforts(members, recordings))
-            samples = None
-            try:
-                samples = self._samples(group.start, group.end, context.days)
-            except ValueError as error:
-                result["skipped"].append({**identity, "reason": str(error)})
-            content = render_superset(group, samples)
+            traces, omissions = self._superset_heart_rates(group, context)
+            result["skipped"].extend({**identity, **omission} for omission in omissions)
+            content = render_superset(group, traces)
             graph = _save_graph(content, identity, context.directory)
             graph.update(
                 start=group.start.isoformat(),
@@ -121,14 +169,51 @@ class CardioGraphBuilder:
                 work_seconds=sum(e.seconds for e in group.efforts),
                 rest_seconds=sum((b - a).total_seconds() for a, b in group.gaps),
             )
-            if samples is not None:
+            if traces:
+                samples = pd.concat(
+                    [trace.samples.assign(source=trace.source) for trace in traces]
+                ).sort_index()
                 graph["active_heart_rate"] = group.heart_rate_stats(samples)
+                graph["heart_rate_sources"] = sorted({trace.source for trace in traces})
                 samples.to_csv(
                     context.directory / graph["file"].replace(".png", ".csv"), index_label="time"
                 )
             result["graphs"].append(graph)
         except ValueError as error:
             result["skipped"].append({**identity, "reason": str(error)})
+
+    def _superset_heart_rates(
+        self, group: Superset, context: _BuildContext
+    ) -> tuple[list[HeartRateTrace], list[dict[str, Any]]]:
+        concept2 = [concept2_heart_rate(effort) for effort in group.efforts]
+        traces: list[HeartRateTrace] = []
+        omissions: list[dict[str, Any]] = []
+        if all(trace is None for trace in concept2):
+            try:
+                traces.append(
+                    HeartRateTrace(
+                        self._samples(group.start, group.end, context.days), "apple_health"
+                    )
+                )
+            except ValueError as error:
+                omissions.append({"reason": str(error)})
+            return traces, omissions
+        for effort, trace in zip(group.efforts, concept2, strict=True):
+            if trace is not None:
+                traces.append(trace)
+                continue
+            try:
+                start, end = group.interval(effort)
+                traces.append(
+                    HeartRateTrace(
+                        self._samples(start, end, context.days), "apple_health", effort.index
+                    )
+                )
+            except ValueError as error:
+                omissions.append(
+                    {"set_index": effort.index, "reason": f"Heart rate omitted: {error}"}
+                )
+        return traces, omissions
 
     def _samples(
         self, start: pd.Timestamp, end: pd.Timestamp, days: dict[date, pd.DataFrame]
@@ -225,20 +310,6 @@ def _complete_efforts(
     return sorted(selected, key=lambda effort: effort.index)
 
 
-def _comparison(
-    result: dict[str, Any], evidence: tuple[dict[str, Any], list[RecordedEffort]], directory: Path
-) -> None:
-    item, recordings = evidence
-    identity = _identity([item], "concept2_comparison")
-    try:
-        efforts = _complete_efforts([item], recordings)
-        graph = _save_graph(render_comparison(efforts), identity, directory)
-        graph["concept2_result_ids"] = [e.document.result.id for e in efforts]
-        result["graphs"].append(graph)
-    except ValueError as error:
-        result["skipped"].append({**identity, "reason": str(error)})
-
-
 def _save_graph(content: bytes, identity: dict[str, Any], directory: Path) -> dict[str, Any]:
     digest = sha256(content).hexdigest()
     kind = identity["kind"].removeprefix("concept2_")
@@ -246,3 +317,24 @@ def _save_graph(content: bytes, identity: dict[str, Any], directory: Path) -> di
     directory.mkdir(parents=True, exist_ok=True)
     (directory / file).write_bytes(content)
     return {**identity, "file": file, "sha256": digest}
+
+
+def _save_comparison_heart_rates(
+    samples: dict[int, HeartRateTrace], graph: dict[str, Any], directory: Path
+) -> list[dict[str, Any]]:
+    summaries = []
+    for index, trace in samples.items():
+        frame = trace.samples
+        file = graph["file"].replace(".png", f"-set-{index + 1}-heart-rate.csv")
+        frame.assign(source=trace.source).to_csv(directory / file, index_label="time")
+        summaries.append(
+            {
+                "set_index": index,
+                "source": trace.source,
+                "mean_bpm": float(frame["mean"].mean()),
+                "max_bpm": float(frame["max"].max()),
+                "sample_count": len(frame),
+                "file": file,
+            }
+        )
+    return summaries

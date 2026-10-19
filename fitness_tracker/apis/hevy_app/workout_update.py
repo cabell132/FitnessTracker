@@ -139,6 +139,7 @@ class SetCorrection(BaseModel):
     duration_seconds: float = Field(ge=0, allow_inf_nan=False)
     completed_at: AwareDatetime
     recording_key: str
+    recorded_duration_seconds: float | None = Field(default=None, ge=0, allow_inf_nan=False)
 
 
 def prepare_corrections(
@@ -179,9 +180,22 @@ def prepare_corrections(
         notes: list[str] = [
             line for line in (exercise.notes or "").splitlines() if not line.startswith(marker)
         ]
-        notes.append(f"{marker}— {correction.distance_meters}m in {correction.duration_seconds:g}s")
+        notes.append(_correction_note(correction))
         exercise.notes = "\n".join(notes)
     return intended
+
+
+def _correction_note(correction: SetCorrection) -> str:
+    note = (
+        f"Concept2Result: {correction.recording_key} "
+        f"— {correction.distance_meters}m in {correction.duration_seconds:g}s"
+    )
+    if correction.recorded_duration_seconds is not None:
+        note += (
+            " (estimated from first stroke; "
+            f"recorded {correction.recorded_duration_seconds:g}s; clock timing approximate)"
+        )
+    return note
 
 
 def _correction_position(expected: WebWorkout, correction: SetCorrection) -> int:

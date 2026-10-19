@@ -1,13 +1,10 @@
 """Own the full agent sync sequence and retain retries after import checkpoints advance."""
 
-from datetime import UTC, datetime, timedelta
-from dataclasses import dataclass
-from hashlib import sha256
+from datetime import UTC, timedelta
 from pathlib import Path
 from typing import Any
 import json
 
-from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from fitness_tracker.apis.exceptions import APIError
@@ -20,21 +17,12 @@ from fitness_tracker.apis.hevy_app.types import (
 )
 from fitness_tracker.apis.hevy_app.web.models import WebWorkout
 from fitness_tracker.database.models.sync import HevyWorkoutSyncState, SyncCheckpoint
-from fitness_tracker.database.models.tracker import Workout
 from fitness_tracker.database.models.hevy_app import HevyAppExercise
 from fitness_tracker.sync._deps import SyncDeps
 from fitness_tracker.sync.adapters.database_checkpoint_store import advance_checkpoint
-from fitness_tracker.sync.adapters.true_coach_workout_item_writer import (
-    TrueCoachWorkoutItemWriterAdapter,
-)
-from fitness_tracker.sync.concept2_tracker import Concept2SyncService
-from fitness_tracker.sync.concept2_tracker.matching import match_recordings, machine_type, SetMatch
-from fitness_tracker.sync.hevy_tracker.sync import _true_coach_workout_id
-from fitness_tracker.sync.true_coach_tracker.sync import TrueCoachToFitnessTrackerSyncronizer
 from fitness_tracker.sync_review.cardio_graphs import CardioGraphBuilder, DropboxHealthExports
 from fitness_tracker.sync_review.hevy_to_true_coach_result import (
     HevyToTrueCoachResultReviewService,
-    HevyToTrueCoachResultReviewBundle,
     HevyToTrueCoachResultReviewError,
     HevyToTrueCoachResultApplyError,
 )
@@ -44,45 +32,22 @@ from fitness_tracker.sync.hevy_workouts.importing import (
     verify_snapshot,
     delete_source_workout,
 )
+from fitness_tracker.sync.hevy_workouts.evidence import (
+    SyncDecisions,
+    ReviewNeededError,
+    _WorkoutRun,
+    fingerprint,
+    write,
+    summary,
+)
+from fitness_tracker.sync.hevy_workouts.events import (
+    fetch_events,
+    _events_without_deleted_updates,
+    _event_timestamp,
+)
+from fitness_tracker.sync.hevy_workouts.results import ResultSync
 from fitness_tracker.sync.hevy_workouts.progress import SyncProgress, SyncStatus
-from fitness_tracker.sync.hevy_workouts.reconciliation import reconcile
-
-
-class SyncDecisions(BaseModel):
-    """Agent decisions bound to the exact source evidence shown in the review."""
-
-    model_config = ConfigDict(extra="forbid")
-    source_fingerprint: str
-    prescription_fingerprint: str | None = None
-    concept2: dict[str, str] = Field(default_factory=dict)
-    results: dict[str, Any] | None = None
-
-
-class ReviewNeededError(ValueError):
-    """A reviewed correspondence is required before further remote changes."""
-
-
-def fingerprint(workout: WebWorkout) -> str:
-    """Hash performed content, ignoring source timestamps that change on unrelated saves.
-
-    Args:
-        workout (WebWorkout): Rich performed Workout.
-
-    Returns:
-        str: Result of the operation.
-    """
-    data = workout.model_dump(mode="json", exclude={"updated_at", "created_at"})
-    return sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
-
-
-@dataclass
-class _WorkoutRun:
-    workout_id: str
-    directory: Path
-    source: HevyWorkout
-    rich: WebWorkout
-    decisions: SyncDecisions
-    evidence: dict[str, Any]
+from fitness_tracker.sync.hevy_workouts.concept2 import Concept2Reconciliation
 
 
 class HevyWorkoutSync:
@@ -107,6 +72,25 @@ class HevyWorkoutSync:
             workout_reader=deps.result_workout_reader,
             cardio_graphs=CardioGraphBuilder(DropboxHealthExports(deps.dbx).read_day),
         )
+
+    write = staticmethod(write)
+    summary = staticmethod(summary)
+
+    def refresh_truecoach(self, source: HevyWorkout) -> None:
+        """Refresh and attach the identified True Coach prescription.
+
+        Args:
+            source (HevyWorkout): Fresh public Hevy Workout.
+        """
+        ResultSync(self.deps, self.review, self.fetch).refresh_truecoach(source)
+
+    def verify_truecoach(self, request: dict[str, Any]) -> None:
+        """Verify affected results and Workout completion after applying.
+
+        Args:
+            request (dict[str, Any]): Exact applied True Coach request.
+        """
+        ResultSync(self.deps, self.review, self.fetch).verify_truecoach(request)
 
     def run(
         self,
@@ -250,7 +234,7 @@ class HevyWorkoutSync:
             self.checkpoint_before = value.isoformat()
             overlap = checkpoint.overlap_seconds
             since = value - timedelta(seconds=overlap)
-        self.events = sorted(self._fetch_events(since), key=_event_timestamp)
+        self.events = _events_without_deleted_updates(fetch_events(self.deps.hevy.workouts, since))
         selected = []
         for event in self.events:
             if isinstance(event, UpdatedWorkout):
@@ -260,20 +244,6 @@ class HevyWorkoutSync:
             else:
                 self._delete_event(event, overlap)
         return selected
-
-    def _fetch_events(self, since: datetime) -> list[UpdatedWorkout | DeletedWorkout]:
-        first = self.deps.hevy.workouts.get_workout_events(since=since)
-        if first is None:
-            msg = "Hevy events response missing"
-            raise RuntimeError(msg)
-        events = list(first.events)
-        for page in range(2, first.page_count + 1):
-            response = self.deps.hevy.workouts.get_workout_events(since=since, page=page)
-            if response is None:
-                msg = "Hevy events page missing"
-                raise RuntimeError(msg)
-            events.extend(response.events)
-        return events
 
     def _import_event(self, event: UpdatedWorkout, overlap: int) -> None:
         source, rich = self.fetch(event.workout.id)
@@ -364,8 +334,9 @@ class HevyWorkoutSync:
         run = self._begin(
             workout_id, decisions_path, reset_decisions=review_only and decisions_path is None
         )
-        self._concept2(run, review_only=review_only)
-        bundle, plan = self._prepare_results(run)
+        Concept2Reconciliation(self.deps, self.fetch).reconcile(run, review_only=review_only)
+        results = ResultSync(self.deps, self.review, self.fetch)
+        bundle, plan = results.prepare(run)
         if review_only:
             self.progress.save(workout_id, status="review_ready")
             return {
@@ -373,7 +344,7 @@ class HevyWorkoutSync:
                 "status": "review_ready",
                 "directory": str(run.directory),
             }
-        return self._apply_results(run, bundle, plan)
+        return results.apply(run, bundle, plan)
 
     def _begin(
         self, workout_id: str, decisions_path: Path | None, *, reset_decisions: bool = False
@@ -412,263 +383,3 @@ class HevyWorkoutSync:
         evidence["database"] = verify_workout(self.store, source, rich)
         self.progress.save(workout_id, stage="concept2", evidence=evidence)
         return _WorkoutRun(workout_id, directory, source, rich, decisions, evidence)
-
-    def _concept2(self, run: _WorkoutRun, *, review_only: bool) -> None:
-        workout_id, directory = run.workout_id, run.directory
-        rich = run.rich
-        decisions, evidence = run.decisions, run.evidence
-        if any(machine_type(e.title, e.exercise_template_id) for e in rich.exercises):
-            matches = self._matches(rich)
-            evidence["concept2"] = [m.model_dump(mode="json") for m in matches]
-            self.write(directory / "sync-decisions.json", decisions.model_dump(mode="json"))
-            self.write(directory / "concept2-matches.json", evidence["concept2"])
-            self.progress.save(workout_id, evidence=evidence)
-            unresolved = [
-                m
-                for m in matches
-                if m.candidates
-                and m.selected is None
-                and f"{m.exercise_index}:{m.set_index}" not in decisions.concept2
-            ]
-            if unresolved:
-                msg = "Concept2 matches need review in concept2-matches.json"
-                raise ReviewNeededError(msg)
-            if not review_only:
-                self._correct_hevy(run, matches)
-
-    def _matches(self, rich: WebWorkout) -> list[SetMatch]:
-        start = datetime.fromtimestamp(rich.start_time, UTC).date() - timedelta(days=1)
-        end = datetime.fromtimestamp(rich.end_time, UTC).date() + timedelta(days=1)
-        if self.deps.concept2 is None:
-            msg = "Concept2 authentication is required for this Workout"
-            raise ValueError(msg)
-        documents = self.deps.concept2.results(from_date=start, to_date=end)
-        if len({d.result.user_id for d in documents}) > 1:
-            msg = "Concept2 recordings span multiple accounts"
-            raise ValueError(msg)
-        Concept2SyncService(self.store).import_documents(documents)
-        return match_recordings(rich, documents)
-
-    def _correct_hevy(self, run: _WorkoutRun, matches: list[SetMatch]) -> None:
-        workout_id, directory = run.workout_id, run.directory
-        source, rich = run.source, run.rich
-        decisions, evidence = run.decisions, run.evidence
-        corrections = reconcile(self.store, rich, (matches, decisions.concept2))
-        if corrections:
-            self.progress.save(workout_id, stage="hevy_corrections")
-            self.write(
-                directory / "hevy-corrections.json",
-                [c.model_dump(mode="json") for c in corrections],
-            )
-            rich = self.deps.hevy.workouts.correct_sets(workout_id, rich, corrections)
-            source, rich = self.fetch(workout_id)
-            with self.store.unit_of_work() as tx:
-                persist_workout(tx, source, rich)
-                verify_snapshot(tx, source, rich)
-            evidence["database"] = verify_workout(self.store, source, rich)
-            self.write(directory / "hevy-after.json", rich.model_dump(mode="json"))
-            version = fingerprint(rich)
-            decisions.source_fingerprint = version
-            self.progress.save(workout_id, source_version=version, evidence=evidence)
-            self.write(directory / "sync-decisions.json", decisions.model_dump(mode="json"))
-        run.source, run.rich = source, rich
-
-    def _prepare_results(
-        self, run: _WorkoutRun
-    ) -> tuple[HevyToTrueCoachResultReviewBundle, dict[str, Any]]:
-        workout_id, decisions = run.workout_id, run.decisions
-        self.progress.save(workout_id, stage="review")
-        self.refresh_truecoach(run.source)
-        bundle = self.review.write_review(workout_id)
-        plan = json.loads(bundle.plan_path.read_text())
-        prescription = [
-            {k: v for k, v in item.items() if k != "state"} for item in plan["target_items"]
-        ]
-        target_version = sha256(json.dumps(prescription, sort_keys=True).encode()).hexdigest()
-        if decisions.results is not None and decisions.prescription_fingerprint != target_version:
-            msg = "True Coach prescription changed since review; regenerate decisions"
-            raise ReviewNeededError(msg)
-        decisions.prescription_fingerprint = target_version
-        self._save_result_decisions(run, bundle, plan)
-        bundle = self.review.write_review(workout_id, decisions_path=bundle.decisions_path)
-        validation = json.loads(bundle.decision_validation_path.read_text())
-        self.summary(run, plan, validation)
-        actionable_warnings = [
-            w
-            for w in validation["warnings"]
-            if w != "Candidate True Coach target found, but the performed Hevy item is not linked"
-        ]
-        if validation["blockers"] or actionable_warnings:
-            msg = "Result review needs decisions; see report.md and sync-decisions.json"
-            raise ReviewNeededError(msg)
-        self.review.write_apply_request(workout_id, decisions_path=bundle.decisions_path)
-        return bundle, plan
-
-    def _save_result_decisions(
-        self, run: _WorkoutRun, bundle: HevyToTrueCoachResultReviewBundle, plan: dict[str, Any]
-    ) -> None:
-        workout_id, directory, decisions = run.workout_id, run.directory, run.decisions
-        result_decisions = decisions.results or json.loads(bundle.decisions_path.read_text())
-        if decisions.results is None:
-            for item, decision in zip(plan["items"], result_decisions["items"], strict=True):
-                if item["target"] is None and len(item["candidates"]) == 1:
-                    decision["override_true_coach_workout_item_id"] = item["candidates"][0][
-                        "true_coach_workout_item_id"
-                    ]
-        for decision in result_decisions["items"]:
-            decision.setdefault("athlete_notes", None)
-        result_decisions["approve_completion"] = True
-        result_decisions["allow_partial_apply"] = False
-        decisions.results = result_decisions
-        self.write(directory / "sync-decisions.json", decisions.model_dump(mode="json"))
-        self.write(bundle.decisions_path, result_decisions)
-        self.progress.save(
-            workout_id, decisions=decisions.model_dump(exclude={"source_fingerprint"})
-        )
-
-    def _apply_results(
-        self, run: _WorkoutRun, bundle: HevyToTrueCoachResultReviewBundle, plan: dict[str, Any]
-    ) -> dict[str, Any]:
-        workout_id, directory = run.workout_id, run.directory
-        evidence = run.evidence
-        if fingerprint(self.fetch(workout_id)[1]) != run.decisions.source_fingerprint:
-            msg = "Hevy changed before apply; regenerate review"
-            raise ReviewNeededError(msg)
-        self.progress.save(workout_id, stage="apply")
-        result = self.review.apply(
-            workout_id,
-            decisions_path=bundle.decisions_path,
-            workout_item_writer=TrueCoachWorkoutItemWriterAdapter(self.deps.true_coach),
-        )
-        self.progress.save(workout_id, stage="verify")
-        self.verify_truecoach(result.request)
-        updated = set(result.updated_true_coach_workout_item_ids)
-        for target in plan["target_items"]:
-            if target["true_coach_workout_item_id"] not in updated:
-                actual = self.deps.true_coach.workouts.inspect_workout_item(
-                    target["true_coach_workout_item_id"]
-                )
-                if actual is None or actual.state != target["state"]:
-                    msg = "Unperformed True Coach item completion changed unexpectedly"
-                    raise ValueError(msg)
-        evidence["result"] = result.request
-        self.progress.save(
-            workout_id, status="complete", stage="complete", evidence=evidence, error=None
-        )
-        return {
-            "workout_id": workout_id,
-            "status": "complete",
-            "title": run.source.title,
-            "concept2": evidence.get("concept2", []),
-            "directory": str(directory),
-            "database": evidence["database"],
-            "truecoach_workout_id": result.request["workout_id"],
-            "updated_items": result.updated_true_coach_workout_item_ids,
-            "omitted_items": result.omitted_hevy_workout_item_ids,
-            "graphs": plan.get("cardio_graphs", {}),
-        }
-
-    def refresh_truecoach(self, source: HevyWorkout) -> None:
-        """Refresh exactly the identified prescription and attach its canonical Workout.
-
-        Args:
-            source (HevyWorkout): Fresh public Hevy Workout.
-
-        Raises:
-            ReviewNeededError: If evidence is missing, inconsistent, or requires review.
-            ValueError: If evidence is missing, inconsistent, or requires review.
-        """
-        target_id = _true_coach_workout_id(source)
-        if target_id is None:
-            msg = "No True Coach Workout ID; resolve Workout correspondence"
-            raise ReviewNeededError(msg)
-        response = self.deps.true_coach.workouts.inspect(target_id)
-        if response is None or not any(w.id == target_id for w in response.workouts):
-            msg = "True Coach target was not returned"
-            raise ValueError(msg)
-        TrueCoachToFitnessTrackerSyncronizer(self.store, self.deps.true_coach).sync_workouts(
-            response
-        )
-        with self.store.unit_of_work() as tx:
-            performed = tx.orm.query(Workout).filter_by(hevy_app_id=source.id).one()
-            prescribed = tx.orm.query(Workout).filter_by(true_coach_id=target_id).one()
-            if prescribed.id != performed.id:
-                for item in list(prescribed.workout_items):
-                    item.workout = performed
-                tx.orm.flush()
-                tx.orm.delete(prescribed)
-                tx.orm.flush()
-                performed.true_coach_id = target_id
-
-    def verify_truecoach(self, request: dict[str, Any]) -> None:
-        """Fetch every affected result and the Workout completion state after applying.
-
-        Args:
-            request (dict[str, Any]): Exact applied True Coach request.
-
-        Raises:
-            ValueError: If evidence is missing, inconsistent, or requires review.
-        """
-        for update in request["update_workout_items"]:
-            expected = update["body"]["workout_item"]
-            actual = self.deps.true_coach.workouts.inspect_workout_item(expected["id"])
-            if actual is None or actual.result != expected["result"] or actual.state != "completed":
-                msg = f"True Coach result verification failed for {expected['id']}"
-                raise ValueError(msg)
-        response = self.deps.true_coach.workouts.inspect(request["workout_id"])
-        if response is None or not any(
-            w.id == request["workout_id"] and w.state == "completed" for w in response.workouts
-        ):
-            msg = "True Coach Workout completion verification failed"
-            raise ValueError(msg)
-
-    @staticmethod
-    def write(path: Path, value: Any) -> None:
-        """Atomically write evidence, preserving previous content by digest on change.
-
-        Args:
-            path (Path): Artifact destination.
-            value (Any): Serializable evidence to preserve.
-        """
-        content = json.dumps(value, indent=2, sort_keys=True) + "\n"
-        if path.exists() and path.read_text() != content:
-            old = path.read_bytes()
-            (path.parent / f"{path.stem}.{sha256(old).hexdigest()[:12]}{path.suffix}").write_bytes(
-                old
-            )
-        temporary = path.with_suffix(path.suffix + ".tmp")
-        temporary.write_text(content)
-        temporary.replace(path)
-
-    @staticmethod
-    def summary(run: _WorkoutRun, plan: dict, validation: dict) -> None:
-        """Gather the agent's next decisions in one compact review artifact.
-
-        Args:
-            run (_WorkoutRun): Evidence and decisions for this Workout attempt.
-            plan (dict): Performed-item and target review plan.
-            validation (dict): Validated decision blockers and warnings.
-        """
-        directory, evidence = run.directory, run.evidence
-        lines = [
-            "# Hevy Workout sync review",
-            "",
-            f"Database: {evidence.get('database')}",
-            f"Blockers: {validation['blockers']}",
-            f"Warnings: {validation['warnings']}",
-            "",
-            "Concept2 matches: concept2-matches.json",
-            "Exercise mappings, result text and graphs: report.md",
-            "Edit sync-decisions.json; rerun sync-hevy with --decisions.",
-            "",
-        ]
-        lines.extend(
-            f"- {item['name']}: {item.get('proposed_result_text')}" for item in plan["items"]
-        )
-        (directory / "sync-report.md").write_text("\n".join(lines))
-
-
-def _event_timestamp(event: UpdatedWorkout | DeletedWorkout) -> datetime:
-    value = event.workout.updated_at if isinstance(event, UpdatedWorkout) else event.deleted_at
-    timestamp = datetime.fromisoformat(value)
-    return timestamp.replace(tzinfo=UTC) if timestamp.tzinfo is None else timestamp.astimezone(UTC)

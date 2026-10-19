@@ -11,6 +11,7 @@ from PIL import Image
 from fitness_tracker.sync_review.cardio_graphs import CardioGraphBuilder
 from fitness_tracker.sync_review.cardio_graphs._charts import render_superset
 from fitness_tracker.sync_review.cardio_graphs._recordings import (
+    HeartRateTrace,
     Superset,
 )
 from tests.integration.sync.test_cardio_graphs import HEADER
@@ -64,7 +65,7 @@ def test_single_axis_native_paces_and_right_hand_hr(recordings, monkeypatch):
     samples = pd.DataFrame(
         {"mean": [150, 160], "min": [145, 155], "max": [155, 173]}, index=[group.start, group.end]
     )
-    render_superset(group, samples)
+    render_superset(group, [HeartRateTrace(samples, "apple_health")])
     pace, hr = figures[0].axes
     assert hr.yaxis.get_label_position() == "right"
     assert pace.yaxis_inverted()
@@ -95,9 +96,8 @@ def test_incomplete_supersets_never_invent_rest(recordings, tmp_path, problem):
                 "sets": [{"index": 0}],
             }
         )
-    result = CardioGraphBuilder(
-        lambda _: pytest.fail("Invalid timeline must not fetch HR")
-    ).build_recordings(recordings, tmp_path)
+    # Valid BikeErg comparisons can still load HR when the full timeline is incomplete.
+    result = CardioGraphBuilder(lambda _: None).build_recordings(recordings, tmp_path)
     assert all(g["kind"] == "concept2_comparison" for g in result["graphs"])
     assert any(g["kind"] == "concept2_superset" for g in result["skipped"])
 
@@ -116,6 +116,39 @@ def test_authentication_failures_are_not_missing_health_data(recordings, tmp_pat
 
     with pytest.raises(RuntimeError, match="Authentication"):
         CardioGraphBuilder(unavailable).build_recordings(recordings, tmp_path)
+
+
+def test_superset_uses_concept2_without_apple_watch_when_all_traces_available(recordings, tmp_path):
+    for effort in recordings.efforts:
+        effort.samples["hr"] = [120, 140, 160]
+    result = CardioGraphBuilder(
+        lambda _: pytest.fail("Apple Watch should not be read")
+    ).build_recordings(recordings, tmp_path)
+    timeline = result["graphs"][-1]
+    assert timeline["heart_rate_sources"] == ["concept2"]
+    assert timeline["active_heart_rate"] == {"mean_bpm": 140, "max_bpm": 160, "sample_count": 27}
+    csv = pd.read_csv(tmp_path / timeline["file"].replace(".png", ".csv"))
+    assert csv["source"].unique().tolist() == ["concept2"]
+    assert len(csv) == 27
+
+
+def test_superset_can_mix_concept2_and_apple_watch(recordings, tmp_path, monkeypatch):
+    figures = []
+    original = Figure.savefig
+
+    def capture(figure, *args, **kwargs):
+        figures.append(figure)
+        return original(figure, *args, **kwargs)
+
+    monkeypatch.setattr(Figure, "savefig", capture)
+    recordings.efforts[0].samples["hr"] = [120, 140, 160]
+    result = CardioGraphBuilder(lambda _: health(recordings)).build_recordings(recordings, tmp_path)
+    timeline = result["graphs"][-1]
+    assert timeline["heart_rate_sources"] == ["apple_health", "concept2"]
+    csv = pd.read_csv(tmp_path / timeline["file"].replace(".png", ".csv"))
+    assert set(csv["source"]) == {"concept2", "apple_health"}
+    labels = figures[-1].axes[1].get_legend_handles_labels()[1]
+    assert labels == ["Heart rate (Concept2)", "Heart rate (Apple Watch)"]
 
 
 def test_omitted_superset_member_suppresses_combined_upload(recordings, tmp_path):
