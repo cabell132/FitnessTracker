@@ -57,3 +57,79 @@ def test_earlier_hevy_finish_cannot_place_effort_before_workout_start(store, evi
     with pytest.raises(ValueError, match="outside the Hevy Workout"):
         reconcile(store, rich, (match_recordings(rich, [document]), {"0:0": "1:0"}))
     assert store.query_one(Sets, index=0).duration_seconds == 240
+
+
+def test_concept2_effort_before_hevy_start_requires_explicit_approval(store, evidence):
+    rich, document = evidence
+    rich.start_time = int(datetime(2026, 1, 1, 0, 28, tzinfo=UTC).timestamp())
+    rich.exercises[0].sets[0].completed_at = None
+
+    with pytest.raises(ValueError, match="outside the Hevy Workout"):
+        reconcile(store, rich, (match_recordings(rich, [document]), {"0:0": "1:0"}))
+
+    assert store.query_one(Sets, index=0).duration_seconds == 240
+
+
+def test_approved_concept2_early_start_preserves_exact_effort_and_hevy_bounds(store, evidence):
+    rich, document = evidence
+    rich.start_time = int(datetime(2026, 1, 1, 0, 28, tzinfo=UTC).timestamp())
+    rich.exercises[0].sets[0].completed_at = None
+    original_bounds = rich.start_time, rich.end_time
+
+    corrections = reconcile(
+        store,
+        rich,
+        (match_recordings(rich, [document]), {"0:0": "1:0"}),
+        early_start_approvals={"1:0": "Athlete started Hevy after beginning the Concept2 effort"},
+    )
+
+    expected_finish = datetime(2026, 1, 1, 0, 30, tzinfo=UTC)
+    assert corrections[0].duration_seconds == 240.5
+    assert corrections[0].completed_at == expected_finish
+    target = store.query_one(Sets, index=0)
+    assert target.duration_seconds == 240.5
+    assert target.completed_at.replace(tzinfo=UTC) == expected_finish
+    assert target.completion_source == "concept2"
+    assert (rich.start_time, rich.end_time) == original_bounds
+
+
+def test_early_start_approval_cannot_allow_concept2_finish_after_hevy_end(store, evidence):
+    rich, document = evidence
+    rich.start_time = int(datetime(2026, 1, 1, 0, 28, tzinfo=UTC).timestamp())
+    rich.exercises[0].sets[0].completed_at = None
+    matches = match_recordings(rich, [document])
+    rich.end_time = int(datetime(2026, 1, 1, 0, 29, tzinfo=UTC).timestamp())
+
+    with pytest.raises(ValueError, match="outside the Hevy Workout"):
+        reconcile(
+            store,
+            rich,
+            (matches, {"0:0": "1:0"}),
+            early_start_approvals={"1:0": "Athlete started Hevy late"},
+        )
+
+    assert store.query_one(Sets, index=0).duration_seconds == 240
+
+
+@pytest.mark.parametrize(
+    "approval_case",
+    [
+        ("1:0", {"1:0": "  "}),
+        ("1:0", {"99:0": "Athlete started Hevy late"}),
+        ("no_match", {"1:0": "Athlete started Hevy late"}),
+    ],
+    ids=["blank-reason", "unknown-recording", "unselected-recording"],
+)
+def test_early_start_approval_requires_selected_source_and_reason(store, evidence, approval_case):
+    rich, document = evidence
+    selection, approvals = approval_case
+
+    with pytest.raises(ValueError, match="Concept2"):
+        reconcile(
+            store,
+            rich,
+            (match_recordings(rich, [document]), {"0:0": selection}),
+            early_start_approvals=approvals,
+        )
+
+    assert store.query_one(Sets, index=0).duration_seconds == 240

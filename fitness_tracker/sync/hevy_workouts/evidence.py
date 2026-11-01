@@ -22,6 +22,8 @@ class SyncDecisions(BaseModel):
     prescription_fingerprint: str | None = None
     concept2: dict[str, str] = Field(default_factory=dict)
     concept2_timing: dict[str, StrokeTimingSelection | None] = Field(default_factory=dict)
+    # Recording key -> Athlete confirmation that Hevy logging started late.
+    concept2_early_start: dict[str, str] = Field(default_factory=dict)
     results: dict[str, Any] | None = None
 
 

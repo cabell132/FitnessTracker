@@ -92,6 +92,7 @@ class Concept2Reconciliation:
             rich,
             (matches, decisions.concept2),
             timing_choices=decisions.concept2_timing,
+            early_start_approvals=decisions.concept2_early_start,
         )
         if corrections:
             self.progress.save(workout_id, stage="hevy_corrections")

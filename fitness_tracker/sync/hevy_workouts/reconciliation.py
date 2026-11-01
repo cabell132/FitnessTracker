@@ -23,6 +23,7 @@ def reconcile(  # noqa: PLR0913 - Timing choices are separate from recording cor
     mapping: tuple[list[SetMatch], dict[str, str]],
     *,
     timing_choices: dict[str, StrokeTimingSelection | None] | None = None,
+    early_start_approvals: dict[str, str] | None = None,
 ) -> list[SetCorrection]:
     """Validate the entire mapping before atomically replacing measurements and timing.
 
@@ -33,6 +34,9 @@ def reconcile(  # noqa: PLR0913 - Timing choices are separate from recording cor
             reviewed source selections.
         timing_choices (dict[str, StrokeTimingSelection | None] | None): Optional overrides;
             null retains the recorded duration.
+        early_start_approvals (dict[str, str] | None): Recording keys and Athlete
+            reasons permitting an effort to start before Hevy logging began.
+            Finish times must still be within the unchanged Workout bounds.
 
     Returns:
         list[SetCorrection]: Result of the operation.
@@ -57,14 +61,31 @@ def reconcile(  # noqa: PLR0913 - Timing choices are separate from recording cor
                 raise ValueError(msg)
             used.add(candidate.key)
             corrections.append(
-                _replace(tx, rich, (match, candidate, _timing_choice(candidate, timing_choices)))
+                _replace(
+                    tx,
+                    rich,
+                    (match, candidate, _timing_choice(candidate, timing_choices)),
+                    allow_early_start=candidate.key in (early_start_approvals or {}),
+                )
             )
-        if unknown_timing := set(timing_choices or {}) - used:
-            msg = (
-                f"Duration estimates require selected Concept2 recordings: {sorted(unknown_timing)}"
-            )
-            raise ValueError(msg)
+        _validate_recording_decisions(used, timing_choices, early_start_approvals)
     return corrections
+
+
+def _validate_recording_decisions(
+    used: set[str],
+    timing_choices: dict[str, StrokeTimingSelection | None] | None,
+    approvals: dict[str, str] | None,
+) -> None:
+    if unknown_timing := set(timing_choices or {}) - used:
+        msg = f"Duration estimates require selected Concept2 recordings: {sorted(unknown_timing)}"
+        raise ValueError(msg)
+    if set(approvals or {}) - used:
+        msg = "Early-start approvals require selected Concept2 recordings"
+        raise ValueError(msg)
+    if any(not reason.strip() for reason in (approvals or {}).values()):
+        msg = "Concept2 early-start approval requires an Athlete reason"
+        raise ValueError(msg)
 
 
 def _timing_choice(
@@ -110,10 +131,12 @@ def _validate_mapping(result: Concept2Result, source: Concept2ResultSet, target:
         item.equipment_id = result.equipment_id
 
 
-def _replace(
+def _replace(  # noqa: PLR0913 - Approval stays explicit beside the reviewed recording selection.
     tx: Tx,
     rich: WebWorkout,
     selection: tuple[SetMatch, Recording, StrokeTimingSelection | Literal["recorded"] | None],
+    *,
+    allow_early_start: bool = False,
 ) -> SetCorrection:
     match, candidate, timing_choice = selection
     local = (
@@ -131,7 +154,7 @@ def _replace(
     )
     candidate = _estimated_candidate((source, result), candidate, timing_choice)
     completed_at, completion_source = _completion(
-        rich, match, (candidate, source.duration_tenths / 10)
+        rich, match, (candidate, source.duration_tenths / 10), allow_early_start=allow_early_start
     )
     _validate_mapping(result, source, target)
     if source.original_hevy_distance_meters is None:
@@ -188,8 +211,12 @@ def _estimated_candidate(
     )
 
 
-def _completion(
-    rich: WebWorkout, match: SetMatch, evidence: tuple[Recording, float]
+def _completion(  # noqa: PLR0913 - Only an explicit Athlete decision relaxes the start bound.
+    rich: WebWorkout,
+    match: SetMatch,
+    evidence: tuple[Recording, float],
+    *,
+    allow_early_start: bool = False,
 ) -> tuple[datetime, str]:
     candidate, recorded_duration = evidence
     concept2_finish = candidate.completed_at
@@ -205,11 +232,12 @@ def _completion(
         completed_at = hevy.completed_at
         completion_source = "hevy"
     for finish in (concept2_finish, completed_at):
+        start = datetime.fromtimestamp(rich.start_time, UTC)
+        effort_start = finish - timedelta(seconds=recorded_duration)
         if not (
-            datetime.fromtimestamp(rich.start_time, UTC)
-            <= finish - timedelta(seconds=recorded_duration)
-            <= finish
-            <= datetime.fromtimestamp(rich.end_time, UTC)
+            (allow_early_start or start <= effort_start)
+            and start <= finish
+            and effort_start <= finish <= datetime.fromtimestamp(rich.end_time, UTC)
         ):
             msg = "Reconciled effort lies outside the Hevy Workout"
             raise ValueError(msg)
