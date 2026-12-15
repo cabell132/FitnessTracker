@@ -1,5 +1,6 @@
 """Checks for the unattended targeted sync process boundary."""
 
+import json
 import subprocess
 from pathlib import Path
 
@@ -19,47 +20,49 @@ def _repo_with_skill(tmp_path: Path) -> Path:
     return repo
 
 
-def test_runs_targeted_noninteractive_codex_with_private_artifacts(  # noqa: PLR0915
+def test_runs_targeted_headless_claude_with_private_artifacts(  # noqa: PLR0915
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     repo = _repo_with_skill(tmp_path)
-    monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("HEVY_WEBHOOK_AUTH_TOKEN", "receiver-only-secret")
     calls = []
 
     def fake_run(command, **kwargs):
         calls.append((command, kwargs))
-        Path(command[command.index("--output-last-message") + 1]).write_text(
-            "Verified workout.\n", encoding="utf-8"
+        kwargs["stdout"].write(
+            "stderr noise\n"
+            + json.dumps({"type": "assistant"})
+            + "\n"
+            + json.dumps({"type": "result", "result": "Verified workout.\n"})
+            + "\n"
         )
-        kwargs["stdout"].write("private process output\n")
         return subprocess.CompletedProcess(command, 0)
 
     monkeypatch.setattr(subprocess, "run", fake_run)
-    result = run_agent(repo, WORKOUT_ID, tmp_path / "runs" / "one", codex_bin="/fake/codex")
+    result = run_agent(repo, WORKOUT_ID, tmp_path / "runs" / "one", claude_bin="/fake/claude")
 
     command, options = calls[0]
-    assert command[:4] == ["/fake/codex", "exec", "--cd", str(repo)]
-    assert command[4:10] == [
-        "--sandbox",
-        "workspace-write",
-        "-c",
-        'approval_policy="never"',
-        "-c",
-        "sandbox_workspace_write.network_access=true",
-    ]
-    assert command[command.index("--add-dir") + 1] == str(tmp_path / ".cache/uv")
-    assert command[-1].count(WORKOUT_ID) == 2
-    assert "$sync-hevy-workouts" in command[-1]
-    assert "npm run cli -- sync-hevy" in command[-1]
-    assert "Do not run main.py, migrate a database, change code, change Git state" in command[-1]
+    assert command[:2] == ["/fake/claude", "-p"]
+    prompt = command[2]
+    assert command[command.index("--model") + 1] == "claude-opus-5-5"
+    assert command[command.index("--setting-sources") + 1] == ""
+    assert command[command.index("--permission-mode") + 1] == "dontAsk"
+    allowed = command[command.index("--allowedTools") + 1].split(",")
+    assert "Bash(npm run cli:*)" in allowed
+    # Absolute, so a `cd` by the agent cannot move the editable directory.
+    assert f"Edit(/{repo.resolve()}/reports/**)" in allowed
+    assert not any("upgrade" in tool for tool in allowed)
+    assert prompt.count(WORKOUT_ID) == 2
+    assert ".agents/skills/sync-hevy-workouts/SKILL.md" in prompt
+    assert "npm run cli -- sync-hevy" in prompt
+    assert "Do not run main.py, migrate a database, change code, change Git state" in prompt
     assert options["cwd"] == repo
     assert "HEVY_WEBHOOK_AUTH_TOKEN" not in options["env"]
     assert options["stderr"] is subprocess.STDOUT
     assert options["timeout"] == 1800
     assert result.exit_code == 0
     assert result.summary_path.read_text(encoding="utf-8") == "Verified workout.\n"
-    assert result.log_path.read_text(encoding="utf-8") == "private process output\n"
+    assert result.log_path.read_text(encoding="utf-8").startswith("stderr noise\n")
     assert result.summary_path.parent.stat().st_mode & 0o777 == 0o700
     assert result.summary_path.stat().st_mode & 0o777 == 0o600
     assert result.log_path.stat().st_mode & 0o777 == 0o600
@@ -69,7 +72,7 @@ def test_rejects_invalid_workout_id_before_launch(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     def unexpected_run(*args, **kwargs):
-        pytest.fail("Codex must not start for invalid input")
+        pytest.fail("Claude Code must not start for invalid input")
 
     monkeypatch.setattr(subprocess, "run", unexpected_run)
     with pytest.raises(ValueError, match="canonical UUID"):
@@ -80,7 +83,7 @@ def test_missing_skill_returns_clear_failure(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     def unexpected_run(*args, **kwargs):
-        pytest.fail("Codex must not start without its skill")
+        pytest.fail("Claude Code must not start without its skill")
 
     monkeypatch.setattr(subprocess, "run", unexpected_run)
     result = run_agent(tmp_path, WORKOUT_ID, tmp_path / "run")
@@ -93,7 +96,6 @@ def test_timeout_returns_failure_without_agent_summary(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     repo = _repo_with_skill(tmp_path)
-    monkeypatch.setenv("HOME", str(tmp_path))
 
     def timed_out(command, **kwargs):
         raise subprocess.TimeoutExpired(command, kwargs["timeout"])

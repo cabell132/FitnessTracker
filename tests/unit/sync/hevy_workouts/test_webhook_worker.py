@@ -55,7 +55,7 @@ def test_worker_retries_agent_failure_without_claiming_completion(tmp_path: Path
     worker = WebhookWorker(inbox, tmp_path, agent=agent, verifier=verifier)
     assert worker.run_once()["status"] == "failed"
     assert inbox.finished[1] == "failed"
-    assert "Codex exited 124" in inbox.finished[2]
+    assert "Claude Code exited 124" in inbox.finished[2]
 
 
 def test_worker_holds_the_sweep_lock_through_verification(tmp_path: Path) -> None:

@@ -1,4 +1,4 @@
-"""Run queued Hevy Workouts through Codex and verify the targeted sync result."""
+"""Run queued Hevy Workouts through Claude Code and verify the targeted sync result."""
 
 import fcntl
 import json
@@ -77,7 +77,7 @@ class WebhookWorker:
         Args:
             inbox (WebhookInbox): Durable job store.
             repo (Path): FitnessTracker checkout.
-            agent (Agent): Codex process launcher.
+            agent (Agent): Claude Code process launcher.
             verifier (Verifier): Targeted sync result checker.
         """
         self.inbox = inbox
@@ -111,7 +111,9 @@ class WebhookWorker:
                     outcome, error = self.verifier(self.repo, job.workout_id)
                 else:
                     outcome = "failed"
-                    error = f"Codex exited {agent_result.exit_code}; see {agent_result.log_path}"
+                    error = (
+                        f"Claude Code exited {agent_result.exit_code}; see {agent_result.log_path}"
+                    )
         except Exception as exc:  # noqa: BLE001 - A job must remain retryable after runner failure.
             outcome = "failed"
             error = f"Worker raised {type(exc).__name__}"

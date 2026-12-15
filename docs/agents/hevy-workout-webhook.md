@@ -3,8 +3,29 @@
 The receiver accepts `POST /webhooks/hevy`,
 checks one `Authorization` header against the configured token, and expects a
 JSON `workoutId` UUID. It limits request bodies to 4 KiB. Actual Hevy delivery
-and compatibility with this contract have not been verified; begin in capture
-mode and treat captured requests as untrusted input.
+was verified on 2026-09-27 with a private synthetic Workout. Treat captured
+requests as untrusted input.
+
+## Live delivery check (2026-09-27)
+
+Creating private test Workout `6ecfcbaf-564f-4a97-90c3-df618d5d3128` through
+Hevy's API produced a webhook inbox job four seconds later. The worker launched
+Codex and the targeted sync imported one Workout, exercise, and Set. The job
+ended `review_required` because the synthetic Workout has no True Coach
+correspondence; no True Coach result or completion was changed. This verifies
+Hevy delivery, receiver authentication and persistence, worker launch, and the
+targeted import path. It does not verify a successful True Coach result sync.
+
+The first worker attempt exposed a host-specific sandbox failure:
+`PrivateTmp=true` prevented Codex's bubblewrap process from creating a user
+namespace. The worker unit then used `PrivateTmp=false`; a retry reached the
+targeted sync. Since 2026-12-09 the worker runs Claude Code, which uses no
+sandbox, so the worker unit uses `PrivateTmp=true` again.
+
+The test Workout remains in Hevy until it is deleted in the mobile app. After
+deletion, an untargeted `sync-hevy --json` run or the hourly events timer
+processes the deletion event and removes its local import. The targeted command
+cannot process a deleted Workout ID.
 
 ## Before rollout
 
@@ -59,13 +80,21 @@ outcome. Use the sync review artifacts and follow
 Hevy-to-True-Coach result decision. Do not treat webhook receipt as proof that
 the workout/result sync completed.
 
-The worker uses the existing Codex login and established Hevy workout sync
-skill, then reruns the targeted
+The worker runs headless Claude Code (`claude-opus-5-5`) with its existing
+login and the established Hevy workout sync skill, then reruns the targeted
 idempotent command to verify `complete`. Inspect status,
 `reports/hevy-webhook/`, and logs after each initial run. Resolve a
 `review_required` Workout in its sync review artifacts, then run
 `npm run cli -- hevy-webhook retry HEVY_API_UUID` to queue another attempt.
 Failed jobs retry with backoff up to five attempts.
+
+Claude Code runs without a sandbox. It skips user and project Claude settings,
+because their hooks are for coding sessions. It runs in `dontAsk` permission
+mode: tools outside the allowlist in
+`fitness_tracker/sync/hevy_workouts/webhook_agent.py` are denied. The allowlist
+is file reads, fitness-tracker commands, read-only Alembic checks, and file
+writes under `reports/`. Each run's `run.log` holds the stream-json transcript
+and `summary.md` holds the final response.
 
 Enable `fitness-hevy-events.timer` after confirming the database has an
 established Hevy event checkpoint. It runs an hourly incremental sweep for
