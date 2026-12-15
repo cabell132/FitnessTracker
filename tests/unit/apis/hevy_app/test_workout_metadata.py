@@ -183,6 +183,16 @@ def test_absent_optional_description_is_not_added_to_native_payload():
     assert "description" not in write["json"]["workoutUpdate"]
 
 
+def test_absent_volume_doubling_is_not_added_to_native_payload():
+    public, web = Session(), Session(web=True)
+    del web.rich["exercises"][0]["volume_doubling_enabled"]
+    desired = Workout.model_validate(_workout_payload("w1"))
+    desired.exercises[0].sets[0].weight_kg = 20
+    HevyAppWorkouts(session=public, web_session=web).update_workout("w1", desired)
+    write = next(c for c in web.calls if c["method"] == "PUT")
+    assert "volume_doubling_enabled" not in write["json"]["workoutUpdate"]["exercises"][0]
+
+
 def test_concept2_correction_updates_only_matched_set_and_verifies_native_ids():
     from datetime import UTC, datetime
     from fitness_tracker.apis.hevy_app.web.workouts import WebWorkouts

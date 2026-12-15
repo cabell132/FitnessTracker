@@ -31,7 +31,8 @@ class EditableExercise(BaseModel):
     rest_timer_seconds: int | None = Field(validation_alias="rest_seconds")
     notes: str | None
     superset_id: int | None
-    volume_doubling_enabled: bool
+    # Hevy stopped returning this on 2026-12-12; preserve it only when present.
+    volume_doubling_enabled: bool | None = None
     sets: list[EditableSet]
 
 
