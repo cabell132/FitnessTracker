@@ -255,9 +255,10 @@ attachments. Generated names contain source identity and content hash. The
 attachment client verifies storage readiness, exact PNG bytes through the viewer
 URL, and the saved True Coach attachment before completion. After all replacements
 upload successfully, remove obsolete generated pace/HR attachments for fully
-reviewed targets, preserving unrelated files. Keep old charts if evidence is
-incomplete; never clear a target with an empty replacement list. Cleanup failure
-is retryable and withholds new Workout completion.
+reviewed targets, preserving unrelated files. Keep old charts if a replacement
+chart is missing; a chart that only lacks its HR overlay still replaces them.
+Never clear a target with an empty replacement list. Cleanup failure is retryable
+and withholds new Workout completion.
 
 After applying, the runner fetches results and completion states again, including
 untouched prescription items. HTTP success alone is insufficient. Inspect the

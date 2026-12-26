@@ -181,3 +181,30 @@ def test_omitted_superset_member_suppresses_combined_upload(recordings, tmp_path
         {"hevy_workout_item_id": 1, "reason": "Missing evidence"}
     )
     assert [g["true_coach_workout_item_id"] for g in _graph_replacements(plan, operations)] == [102]
+
+
+def test_charts_without_heart_rate_still_replace_old_charts(recordings, tmp_path):
+    from fitness_tracker.sync_review.hevy_to_true_coach_result import _graph_replacements
+
+    result = CardioGraphBuilder(lambda _: None).build_recordings(recordings, tmp_path)
+    assert result["skipped"], "every chart should report its missing heart rate"
+    graphs = [
+        {**g, "true_coach_workout_item_id": g["hevy_workout_item_id"] + 100}
+        for g in result["graphs"]
+    ]
+    replacements = _graph_replacements({"cardio_graphs": result}, graphs)
+    assert [r["true_coach_workout_item_id"] for r in replacements] == [101, 102, 103]
+    assert sum(len(r["files"]) for r in replacements) == 4
+
+
+def test_missing_superset_chart_keeps_old_charts(recordings, tmp_path):
+    from fitness_tracker.sync_review.hevy_to_true_coach_result import _graph_replacements
+
+    recordings.efforts[1].interval = recordings.efforts[0].interval
+    result = CardioGraphBuilder(lambda _: None).build_recordings(recordings, tmp_path)
+    graphs = [
+        {**g, "true_coach_workout_item_id": g["hevy_workout_item_id"] + 100}
+        for g in result["graphs"]
+    ]
+    assert len(graphs) == 3
+    assert _graph_replacements({"cardio_graphs": result}, graphs) == []

@@ -90,9 +90,11 @@ class ResultGraphReview:
 
 
 def _graph_replacements(plan: dict[str, Any], graphs: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    # A chart drawn without heart rate is still complete; only missing charts keep old ones.
     skipped = {
         source
         for item in plan["cardio_graphs"]["skipped"]
+        if item.get("omitted") != "heart_rate"
         for source in item.get("source_hevy_workout_item_ids", [item["hevy_workout_item_id"]])
     }
     targets = {

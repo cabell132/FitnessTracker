@@ -111,7 +111,7 @@ class CardioGraphBuilder:
         try:
             efforts = _complete_efforts([item], recordings)
             heart_rates, omissions = self._comparison_heart_rates(efforts, context)
-            result["skipped"].extend({**identity, **omission} for omission in omissions)
+            result["skipped"].extend(_overlay_omissions(identity, omissions))
             graph = _save_graph(
                 render_comparison(efforts, heart_rates), identity, context.directory
             )
@@ -160,7 +160,7 @@ class CardioGraphBuilder:
         try:
             group = Superset(_complete_efforts(members, recordings))
             traces, omissions = self._superset_heart_rates(group, context)
-            result["skipped"].extend({**identity, **omission} for omission in omissions)
+            result["skipped"].extend(_overlay_omissions(identity, omissions))
             content = render_superset(group, traces)
             graph = _save_graph(content, identity, context.directory)
             graph.update(
@@ -293,6 +293,13 @@ def _identity(items: list[dict[str, Any]], kind: str) -> dict[str, Any]:
         if kind == "concept2_superset"
         else f"{first['name']} — Set comparison",
     }
+
+
+# These notes describe a chart that is still drawn, so it must still replace older charts.
+def _overlay_omissions(
+    identity: dict[str, Any], omissions: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    return [{**identity, **omission, "omitted": "heart_rate"} for omission in omissions]
 
 
 def _complete_efforts(
