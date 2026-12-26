@@ -65,12 +65,12 @@
           },
           {
             "type": "command",
-            "command": "cd \"$CLAUDE_PROJECT_DIR\" && .claude/scripts/ty-check.sh",
+            "command": "cd \"$(git rev-parse --show-toplevel)\" && .claude/scripts/ty-check.sh",
             "timeout": 30
           },
           {
             "type": "command",
-            "command": "cd \"$CLAUDE_PROJECT_DIR\" && .claude/scripts/ruff-check.sh",
+            "command": "cd \"$(git rev-parse --show-toplevel)\" && .claude/scripts/ruff-check.sh",
             "timeout": 30
           }
         ]
