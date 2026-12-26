@@ -4,6 +4,48 @@
 
 <!-- version list -->
 
+## v1.8.0 (2026-12-26)
+
+### Bug Fixes
+
+- Keep Stop checks on the checkout the agent is in
+  ([`735ece1`](https://github.com/cabell132/FitnessTracker/commit/735ece133f0b00e2c32783f26515d4f2ffeb20e5))
+
+- Run Claude hook scripts from the project root
+  ([`3824faa`](https://github.com/cabell132/FitnessTracker/commit/3824faaad7f803568a23c22a7ef26eb6348348f0))
+
+- **database**: Remove duplicate columns from the Hevy set model
+  ([`f4ebaf6`](https://github.com/cabell132/FitnessTracker/commit/f4ebaf66c7536f77c2847259c38c0c10cb2cf907))
+
+- **hevy**: Accept workouts without volume_doubling_enabled
+  ([`55d9897`](https://github.com/cabell132/FitnessTracker/commit/55d9897bb6430240acbb11c6c95851a6db940ff9))
+
+- **sync**: Align webhook schema and add private token setup
+  ([`1318d90`](https://github.com/cabell132/FitnessTracker/commit/1318d900dd50106319299d0dd29cd4142c044eba))
+
+- **sync**: Keep old charts when an item on a shared target has no chart
+  ([`28ac76b`](https://github.com/cabell132/FitnessTracker/commit/28ac76b588a1d35c6749fad1838078c90079a5c7))
+
+- **sync**: Remove old charts when the new chart only lacks heart rate
+  ([`e294164`](https://github.com/cabell132/FitnessTracker/commit/e294164cddd4f7e0ca06f2c8c6f9e2c8a03115f0))
+
+- **sync**: Run webhook agent with Claude Code and let it record decisions
+  ([`3a6f28f`](https://github.com/cabell132/FitnessTracker/commit/3a6f28f29871c1fb28546acd951800e3ee009441))
+
+- **sync**: Start webhook worker after reboot
+  ([`6184430`](https://github.com/cabell132/FitnessTracker/commit/6184430305447520c4bc0f1e6a4ffd353b14c53d))
+
+### Features
+
+- **sync**: Queue Hevy workout webhooks for agent sync
+  ([`2004c37`](https://github.com/cabell132/FitnessTracker/commit/2004c37246d4c7daaa14897030b75fbdd715fff6))
+
+### Refactoring
+
+- **sync**: Checkpoint reviewed workflow and cardio changes
+  ([`344bee6`](https://github.com/cabell132/FitnessTracker/commit/344bee67ce0c4f5663518901b364594e0c7b2c53))
+
+
 ## v1.7.0 (2026-09-26)
 
 ### Chores
