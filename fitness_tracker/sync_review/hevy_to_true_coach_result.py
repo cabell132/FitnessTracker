@@ -168,7 +168,9 @@ class HevyToTrueCoachResultReviewService:
         request = self._decision_builder.build_true_coach_update_request(plan, decisions)
         if "cardio_graphs" in plan:
             request["cardio_graphs"] = _graph_operations(plan, decisions, request)
-            request["graph_replacements"] = _graph_replacements(plan, request["cardio_graphs"])
+            request["graph_replacements"] = _graph_replacements(
+                plan, decisions, request["cardio_graphs"]
+            )
         report = self._decision_builder.apply_report(plan, decisions, request)
         request.update(report)
         request_path = bundle.directory / "truecoach-update-request.json"
