@@ -176,8 +176,54 @@ def test_omitted_superset_member_suppresses_combined_upload(recordings, tmp_path
     assert len(operations) == 2
     assert all(g["kind"] == "concept2_comparison" for g in operations)
     assert {g["true_coach_workout_item_id"] for g in operations} == {101, 102}
-    assert len(_graph_replacements(plan, operations)) == 2
+    assert len(_graph_replacements(plan, decisions, operations)) == 2
     plan["cardio_graphs"]["skipped"].append(
         {"hevy_workout_item_id": 1, "reason": "Missing evidence"}
     )
-    assert [g["true_coach_workout_item_id"] for g in _graph_replacements(plan, operations)] == [102]
+    assert [
+        g["true_coach_workout_item_id"] for g in _graph_replacements(plan, decisions, operations)
+    ] == [102]
+
+
+def replacement_targets(recordings, directory, targets):
+    """Review each Hevy item against its target without any heart-rate data."""
+    from fitness_tracker.sync_review.hevy_to_true_coach_result import (
+        _graph_operations,
+        _graph_replacements,
+    )
+
+    plan = recordings.plan
+    plan["cardio_graphs"] = CardioGraphBuilder(lambda _: None).build_recordings(
+        recordings, directory
+    )
+    decisions = {
+        "items": [
+            {"hevy_workout_item_id": i, "override_true_coach_workout_item_id": t, "action": "sync"}
+            for i, t in targets.items()
+        ]
+    }
+    request = {
+        "update_workout_items": [
+            {"body": {"workout_item": {"id": t}}} for t in set(targets.values())
+        ]
+    }
+    replacements = _graph_replacements(plan, decisions, _graph_operations(plan, decisions, request))
+    return {r["true_coach_workout_item_id"]: len(r["files"]) for r in replacements}
+
+
+def test_charts_without_heart_rate_still_replace_old_charts(recordings, tmp_path):
+    targets = {1: 101, 2: 102, 3: 103}
+    assert replacement_targets(recordings, tmp_path, targets) == {101: 2, 102: 1, 103: 1}
+    assert recordings.plan["cardio_graphs"]["skipped"], "missing heart rate must stay reported"
+
+
+def test_missing_superset_chart_keeps_old_charts(recordings, tmp_path):
+    recordings.efforts[1].interval = recordings.efforts[0].interval
+    assert replacement_targets(recordings, tmp_path, {1: 101, 2: 102, 3: 103}) == {}
+
+
+def test_missing_chart_on_shared_target_keeps_old_charts(recordings, tmp_path):
+    for item in recordings.plan["items"]:
+        item["superset_id"] = None
+    recordings.efforts = [e for e in recordings.efforts if e.item_id != 2]
+    assert replacement_targets(recordings, tmp_path, {1: 101, 2: 101, 3: 103}) == {103: 1}
